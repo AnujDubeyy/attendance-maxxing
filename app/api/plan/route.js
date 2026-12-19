@@ -6,6 +6,8 @@ export async function POST(req) {
     const s = JSON.parse(raw);
     if (
       !Array.isArray(s.rows) ||
+      !Array.isArray(s.events) ||
+      (s.unresolved !== undefined && !Array.isArray(s.unresolved)) ||
       s.rows.length > 250 ||
       s.events.length > 450 ||
       ![0, 1, 2].includes(+s.interval)

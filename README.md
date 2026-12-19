@@ -1,34 +1,50 @@
 # Attendance Maxxing
 
-Upload a weekly timetable, check the detected classes for your batch and minor, and plan days off around your attendance targets. An academic calendar is optional.
+Import a weekly timetable, confirm your classes and plan days off around your attendance targets. The academic calendar is optional. There is no college-specific template to choose.
 
 ## Run locally
 
-Use Node.js 22.13 or newer and npm.
+Use Node.js 22.13 or newer and npm. From the project root, run
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the address printed by the terminal. Try [the sample timetable](public/example.pdf) or [CSV](public/sample.csv) first. No model API key or database is required.
-
-## Test and build
+Open [localhost:5173](http://localhost:5173). Try the [sample timetable](public/example.pdf) or [CSV](public/sample.csv). The default reader uses local OCR and requires no API key.
 
 ```bash
-node --test tests/engine.test.mjs
+npm test
 npm run build
+npm start
 ```
 
-## How it works
+The default commands use Next.js and Node route handlers. For Vercel, use the Next.js preset with the repository root as the project directory. The previous Vinext worker configuration is no longer used by the default commands.
 
-- [Document reader](lib/read.mjs) extracts timetable data in the browser using PDF.js, Tesseract.js and spreadsheet parsing. The OCR assets and English language data are bundled.
-- [Timetable review](app/page.jsx) lets you correct subjects, lab batches, minors and times. The browser stores one plan locally.
-- [Planning API](app/api/plan/route.js) receives the reviewed schedule and preferences. The [planner](lib/plan.mjs) calculates attendance limits and ranks leave suggestions.
-- [Holiday data](lib/india.json) provides suggestions to check against your college calendar.
+## Import and review
 
-## If a timetable looks wrong
+1. Upload a clear image, a PDF, a CSV or an XLSX file up to 20 MB. For multi-page PDFs select the relevant page under **Check original document**. XLSX import reads the first worksheet. For a list of classes, follow the CSV template and use 24-hour times. Division and Code are optional extra columns.
+2. Check the detected days and times. Select a cell to inspect its original text. For local image and PDF grids the review also shows a crop. Orange cells indicate uncertain readings or inferred merged blocks. For each question mark add a class or explicitly choose free or break.
+3. Select any applicable division, batch and minor. Check alternative subjects, project policies and attendance units. One merged two-hour block is one session, with one attendance unit by default. Edit this if the college counts it twice.
+4. Confirm the week, then set attendance targets, teaching dates and any prior attendance. Individual percentages can override the default targets. Confirm closures and events against the college calendar before using leave projections.
 
-Check the selected PDF page and compare **Check original document** with **See extracted text**. If a PDF has selectable text but no class rows are detected, the reader retries with OCR. Merged cells, unusual abbreviations and blurry photos can still cause errors. For CSV imports, follow the sample headers, use 24-hour times and leave batch and minor blank for common classes.
+## Optional Gemini rescan
 
-Confirm classes, holidays, event credits and attendance rules with your college before relying on a projection.
+Set `GEMINI_API_KEY` in an untracked `.env.local` file or the deployment's server environment. Restart the dev server or redeploy after changing the configuration. Override `GEMINI_MODEL` if needed. The default is `gemini-3.5-flash-lite`. Keep the key server-side.
+
+When a key is present, **Rescan with Gemini** appears for images and PDF pages. Confirming sends a JPEG of the selected page, including any other visible information, to the server and then Google. Crop out unrelated or personal information first. The endpoint limits JPEGs to 3 MB. One click requests one model call. A failed or invalid response keeps the local review. A successful rescan replaces the draft.
+
+The app does not write scans to its database or filesystem. The browser saves one plan locally after calculation. The planning endpoint receives the reviewed schedule and rules. The vision route has a per-instance request limit. Configure provider quotas and deployment-level rate limits before making a paid key available on a public deployment.
+
+## Implementation
+
+- [Reader](lib/read.mjs) uses PDF.js coordinates, Tesseract.js words and spreadsheet cells. It tries OCR for incomplete text mappings. The [pixel analysis](lib/extraction/pixels.mjs) preserves dark headers and checks for missing separators.
+- [Grid reconstruction](lib/extraction/grid.mjs) validates days, spans, time ranges and coverage. [Subject resolution](lib/extraction/subjects.mjs) normalizes names within a document, checks codes, uses legends and proposes uncertain matches.
+- [Vision endpoint](app/api/extract/route.js) validates structured output before returning it to the [review panel](app/review.jsx).
+- [Planning endpoint](app/api/plan/route.js) and [planner](lib/plan.mjs) validate confirmed imports and apply attendance budgets at each checkpoint.
+
+The reader works best with English weekday headings and explicit time ranges. Check for missing headings, split names, room codes, unrecognized batches and incorrect merges. Rotated pages, multiple overlapping schedules, unusual abbreviations and low-resolution scans can require manual edits. A complete grid alone does not guarantee a correct timetable.
+
+## Testing
+
+The suite covers both timetable orientations, stacked time headings, merged sessions, batch alternatives, tutorials, aliases, partial PDF recovery, API validation and attendance budgets. Vision tests simulate provider responses and need no credentials. For a real benchmark, compare against a manually checked schedule and count a match only when day, start, end, subject, type and batch all agree. Count omitted sessions, extra guesses and unresolved slots separately.

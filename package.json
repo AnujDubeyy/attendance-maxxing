@@ -7,12 +7,12 @@
   },
   "scripts": {
     "install:ci": "npm ci",
-    "dev": "vinext dev --port 5173",
-    "build": "vinext build",
-    "start": "wrangler dev --config dist/server/wrangler.json --local --ip 127.0.0.1 --inspector-port 0",
+    "dev": "next dev --webpack -p 5173",
+    "build": "next build --webpack",
+    "start": "next start -p 5173",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
-    "test": "node --test tests/engine.test.mjs"
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -24,6 +24,7 @@
     "date-fns": "^4.4.0",
     "drizzle-orm": "0.45.2",
     "embla-carousel-react": "^8.6.0",
+    "fflate": "0.8.2",
     "input-otp": "^1.4.2",
     "lucide-react": "^1.31.0",
     "next": "16.3.4",

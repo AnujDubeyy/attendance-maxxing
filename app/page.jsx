@@ -15,7 +15,6 @@ import { csv, entry, readFile } from "../lib/read.mjs";
 import {
   days,
   add,
-  weekday,
   iso,
   dateAt,
   display,
@@ -23,12 +22,18 @@ import {
   groups,
   plan,
 } from "../lib/plan.mjs";
+import Review from "./review";
+import { types } from "../lib/extraction/subjects.mjs";
 import india from "../lib/india.json";
 
 const uniq = (a) => [...new Set(a.filter(Boolean))];
 const key = "am-mvp-1";
 const fresh = (start) => ({
   rows: [],
+  division: "",
+  resolutions: {},
+  targets: {},
+  reviewed: false,
   batch: "",
   minor: "",
   target: 75,
@@ -58,6 +63,7 @@ const active = (s) =>
     (r) =>
       r.enabled &&
       !r.skip &&
+      (!r.division || r.division === s.division || s.division === "*") &&
       (!r.batch || r.batch === s.batch || s.batch === "*") &&
       (!r.minor || r.minor === s.minor || s.minor === "*"),
   );
@@ -68,7 +74,8 @@ const kinds = {
   credit: "Event · attendance credited",
   absent: "Event · lectures missed",
 };
-const types = ["Theory", "Lab", "Minor", "Elective", "Project", "Activity"];
+const subjectKey = (r) =>
+  JSON.stringify([r.name, r.type, r.batch, r.minor, r.division || ""]);
 const steps = [
   "Documents",
   "Subjects",
@@ -398,7 +405,7 @@ function Options({ label, value, values, set }) {
   );
 }
 const sortedRows = (rr) => rr.slice().sort(order);
-function Source({ source, file, load }) {
+function Source({ source, load }) {
   return source ? (
     <details className="source" open={source.rows.length === 0}>
       <summary>
@@ -410,10 +417,7 @@ function Source({ source, file, load }) {
       {source.pages > 1 && (
         <label>
           Use timetable page{" "}
-          <select
-            value={source.page}
-            onChange={(e) => load(file, +e.target.value)}
-          >
+          <select value={source.page} onChange={(e) => load(+e.target.value)}>
             {Array.from({ length: source.pages }, (_, i) => (
               <option key={i}>{i + 1}</option>
             ))}
@@ -427,6 +431,7 @@ function Source({ source, file, load }) {
         </details>
       )}
       {source.preview ? (
+        // eslint-disable-next-line @next/next/no-img-element -- local document data URL
         <img alt="Timetable source" src={source.preview} />
       ) : (
         <pre>{source.text}</pre>
@@ -451,6 +456,8 @@ function Edit({ row, save, close, remove }) {
             {
               ...r,
               name: r.name.trim(),
+              review: undefined,
+              suggestions: undefined,
               minor: r.minor.trim(),
               batch: r.batch.trim(),
             },
@@ -477,6 +484,20 @@ function Edit({ row, save, close, remove }) {
             onChange={(e) => patch("name", e.target.value)}
           />
         </Field>
+        {row.suggestions?.length > 0 && (
+          <div className="actions">
+            {row.suggestions.map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="plain"
+                onClick={() => patch("name", n)}
+              >
+                Use {n}
+              </button>
+            ))}
+          </div>
+        )}
         {remove && r.name !== row.name && (
           <label className="check">
             <input
@@ -484,7 +505,7 @@ function Edit({ row, save, close, remove }) {
               checked={rename}
               onChange={(e) => apply(e.target.checked)}
             />
-            Rename all “{row.name}” sessions
+            Rename matching “{row.name}” sessions of this type and group
           </label>
         )}
         <div className="pair">
@@ -526,6 +547,13 @@ function Edit({ row, save, close, remove }) {
               />
             </Field>
           ))}
+          <Field label="Division, if specific">
+            <input
+              value={r.division || ""}
+              maxLength="45"
+              onChange={(e) => patch("division", e.target.value)}
+            />
+          </Field>
           <Field label="Attendance units">
             <input
               type="number"
@@ -575,14 +603,30 @@ function Edit({ row, save, close, remove }) {
   );
 }
 function Subjects({ s, update, edit }) {
-  const entries = uniq(s.rows.map((r) => r.name)),
+  const entries = uniq(s.rows.map(subjectKey)),
+    divisions = uniq(s.rows.map((r) => r.division)),
     batches = uniq(s.rows.map((r) => r.batch)),
     minors = uniq(s.rows.map((r) => r.minor));
   const change = (name, v) =>
-    update({ rows: s.rows.map((r) => (r.name === name ? { ...r, ...v } : r)) });
+    update({
+      rows: s.rows.map((r) => (subjectKey(r) === name ? { ...r, ...v } : r)),
+    });
   return (
     <>
       <div className="pair">
+        {divisions.length > 0 && (
+          <Field label="Which division are you in?">
+            <Select
+              options={{
+                "?": "Select your division",
+                ...Object.fromEntries(divisions.map((d) => [d, d])),
+                "*": "Choose per class",
+              }}
+              value={s.division}
+              onChange={(division) => update({ division })}
+            />
+          </Field>
+        )}
         <Field label="Which batch are you in?">
           <Select
             options={{
@@ -618,7 +662,7 @@ function Subjects({ s, update, edit }) {
         const list = entries.filter(
           (name) =>
             ["Project", "Activity"].includes(
-              s.rows.find((r) => r.name === name).type,
+              s.rows.find((r) => subjectKey(r) === name).type,
             ) === !!i,
         );
         return list.length ? (
@@ -632,10 +676,13 @@ function Subjects({ s, update, edit }) {
               </p>
             )}
             {list.map((name) => {
-              const r = s.rows.find((r) => r.name === name),
-                rs = s.rows.filter((t) => t.name === name),
+              const r = s.rows.find((r) => subjectKey(r) === name),
+                rs = s.rows.filter((t) => subjectKey(t) === name),
                 match = rs.some(
                   (t) =>
+                    (!t.division ||
+                      t.division === s.division ||
+                      s.division === "*") &&
                     (!t.batch || t.batch === s.batch || s.batch === "*") &&
                     (!t.minor || t.minor === s.minor || s.minor === "*"),
                 );
@@ -650,12 +697,13 @@ function Subjects({ s, update, edit }) {
                       }
                     />
                     <span>
-                      {name}
+                      {r.name}
                       <small>
                         {uniq([
                           r.name.toLowerCase().includes(r.type.toLowerCase())
                             ? ""
                             : r.type,
+                          r.division && "Div " + r.division,
                           ...rs.map((t) => t.batch),
                           ...rs.map((t) => (t.minor === t.name ? "" : t.minor)),
                         ]).join(" · ")}
@@ -664,7 +712,7 @@ function Subjects({ s, update, edit }) {
                     </span>
                   </label>
                   <Select
-                    label={"Attendance for " + name}
+                    label={"Attendance for " + r.name}
                     value={r.policy}
                     onChange={(policy) => change(name, { policy })}
                     options={{
@@ -675,7 +723,7 @@ function Subjects({ s, update, edit }) {
                   />
                   <button
                     className="icon"
-                    title={"Edit " + name + " or rename all sessions"}
+                    title={"Edit " + r.name + " or rename matching sessions"}
                     onClick={() => edit(r)}
                   >
                     <Pencil size={17} />
@@ -817,6 +865,29 @@ function Rules({ s, update }) {
           ? "Labs will stay protected. Mark optional labs in Subjects."
           : "Required sessions are protected but ungraded. Optional sessions do not count."}
       </p>
+      {s.mode !== "overall" && (
+        <details className="block">
+          <summary>Set individual subject and tutorial targets</summary>
+          <div className="pair">
+            {fields
+              .filter((k) => k !== "Overall")
+              .map((k) => (
+                <Field key={k} label={k + " (%)"}>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    placeholder="Default"
+                    value={s.targets?.[k] ?? ""}
+                    onChange={(e) =>
+                      update({ targets: { ...s.targets, [k]: e.target.value } })
+                    }
+                  />
+                </Field>
+              ))}
+          </div>
+        </details>
+      )}
       <Options
         label="When is attendance checked?"
         values={{ 1: "Monthly", 2: "Every two months", 0: "Semester end" }}
@@ -1402,6 +1473,7 @@ function Calendar({ s, result, update, go, busy }) {
   );
 }
 function check(step, s) {
+  if (step === 2 && s.division === "?") return "Choose your division.";
   if (step === 2 && (s.batch === "?" || s.minor === "?"))
     return "Confirm your batch and minor before plotting your week.";
   if (step === 2 && !active(s).length)
@@ -1422,6 +1494,12 @@ function check(step, s) {
     const names = uniq(active(s).flatMap((c) => groups(c, s)));
     if (!names.length)
       return "No counted subjects. Check your attendance settings or add a counted class.";
+    if (
+      Object.values(s.targets || {}).some(
+        (v) => v !== "" && (!Number.isInteger(+v) || +v < 0 || +v > 100),
+      )
+    )
+      return "Choose individual targets from 0 through 100.";
     if (s.mid)
       for (const g of names) {
         const h = s.history[g];
@@ -1452,23 +1530,43 @@ export default function Page() {
     [result, show] = useState(null),
     [error, warn] = useState(""),
     [source, preview] = useState(null),
+    [vision, setVision] = useState(false),
     [editor, open] = useState(null),
     [saved, save] = useState(null);
   const fileRef = useRef(),
     token = useRef(0);
   useEffect(() => {
-    set(fresh(today()));
-    try {
-      save(JSON.parse(localStorage.getItem(key)));
-    } catch {}
+    fetch("/api/extract")
+      .then((r) => r.json())
+      .then((data) => setVision(data.available === true))
+      .catch(() => {});
+    const frame = requestAnimationFrame(() => {
+      try {
+        save(JSON.parse(localStorage.getItem(key)));
+      } catch {}
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
   function go(n) {
+    if (n === 0) {
+      token.current++;
+      status("");
+    }
     warn("");
     setStep(n);
     window.scrollTo(0, 0);
   }
   function update(patch) {
-    set((prev) => ({ ...prev, ...patch }));
+    set((prev) => ({
+      ...prev,
+      ...patch,
+      ...(prev.imported &&
+      ["rows", "resolutions", "division", "batch", "minor", "sat"].some(
+        (k) => k in patch,
+      )
+        ? { reviewed: false }
+        : {}),
+    }));
     warn("");
   }
   async function run(next) {
@@ -1478,6 +1576,7 @@ export default function Page() {
     const payload = {
       ...next,
       source: "",
+      unresolved: unresolved.map((c) => c.id),
       rows: active(next).filter((r) => next.sat !== "off" || r.day !== 5),
       events: next.events.map((e) => ({ ...e, name: "" })),
     };
@@ -1546,23 +1645,69 @@ export default function Page() {
       status("");
     }
   }
+  function accept(doc, page) {
+    if (doc.rows.length > 250) throw Error("Choose a smaller timetable.");
+    const rows = doc.rows;
+    preview({ ...doc, page });
+    set({
+      ...fresh(today()),
+      imported: true,
+      source: fileRef.current.name,
+      rows,
+      division: rows.some((r) => r.division) ? "?" : "",
+      batch: rows.some((r) => r.batch) ? "?" : "",
+      minor: rows.some((r) => r.minor) ? "?" : "",
+    });
+    go(2);
+  }
+  async function scan() {
+    if (busy || !source?.preview) return;
+    if (
+      !window.confirm(
+        "Send this page to Google Gemini for recognition? If it succeeds, your edits on this page will be replaced.",
+      )
+    )
+      return;
+    const id = ++token.current;
+    status("Checking the page with Gemini…");
+    warn("");
+    try {
+      const blob = await (await fetch(source.preview)).blob();
+      const response = await fetch("/api/extract", {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg", "X-Timetable-Page": "1" },
+        body: blob,
+      });
+      const doc = await response.json();
+      if (id !== token.current) return;
+      if (!response.ok) throw Error(doc.error || "Scan failed.");
+      accept(
+        { ...doc, preview: source.preview, pages: source.pages },
+        source.page,
+      );
+    } catch (e) {
+      if (id === token.current) warn(e.message);
+    } finally {
+      if (id === token.current) status("");
+    }
+  }
   async function load(file, page = 1) {
-    if (!file) return;
-    fileRef.current = file;
+    if (!file || busy) return;
+    const id = ++token.current;
     status("Reading timetable…");
     warn("");
     try {
-      const doc = await readFile(file, status, page);
-      preview({ ...doc, page });
-      const rows = doc.rows.slice(0, 250);
-      set({
-        ...fresh(today()),
-        source: file.name,
-        rows,
-        batch: rows.some((r) => r.batch) ? "?" : "",
-        minor: rows.some((r) => r.minor) ? "?" : "",
-      });
-      go(2);
+      const doc = await readFile(
+        file,
+        (v) => {
+          if (id === token.current) status(v);
+        },
+        page,
+      );
+      if (id !== token.current) return;
+      fileRef.current = file;
+      accept(doc, page);
+      const rows = doc.rows;
       if (!rows.length)
         warn(
           doc.retryFailed
@@ -1571,15 +1716,13 @@ export default function Page() {
               ? "Text was detected, but no classes could be matched to weekdays and times. Check the page, then try a crop that includes both headers or use the CSV template."
               : "No text was detected. Try a clearer scan or use the CSV template.",
         );
-      else if (doc.rows.length > 250)
-        warn("Showing the first 250 entries. Review and narrow your upload.");
-    } catch (err) {
-      console.warn("Timetable import", err.message, err.stack);
+    } catch {
+      if (id !== token.current) return;
       warn(
         "Couldn’t read this file. Try a clear image, a single-page PDF or the CSV template. You can also enter classes manually.",
       );
     } finally {
-      status("");
+      if (id === token.current) status("");
     }
   }
   function edit(r, day = 0) {
@@ -1590,7 +1733,26 @@ export default function Page() {
     preview(null);
     go(n);
   }
+  const unresolved =
+    source?.grid?.filter(
+      (c) =>
+        ["class", "unknown"].includes(c.status) &&
+        !s.resolutions?.[c.id] &&
+        !s.rows.some((r) => r.cellId === c.id),
+    ) || [];
   function next() {
+    if (step === 2 && unresolved.length) {
+      warn("Review each unknown slot. Add a class or mark it free or a break.");
+      return;
+    }
+    if (step === 3 && unresolved.length) {
+      warn("Return to Subjects and resolve the removed class before planning.");
+      return;
+    }
+    if (step === 3 && s.imported && !s.reviewed) {
+      warn("Confirm the timetable and attendance units first.");
+      return;
+    }
     const msg = check(step, s);
     if (msg) {
       warn(msg);
@@ -1687,8 +1849,10 @@ export default function Page() {
               </label>
               <p className="hint">
                 Use a clear English timetable with weekday names and time
-                ranges. Review every extracted class. Your file stays in this
-                browser. Planning sends the selected schedule and rules to the
+                ranges. Documents are read in this browser.{" "}
+                {vision &&
+                  "You can also send one page to Gemini after upload. "}
+                Planning sends your reviewed schedule and rules to the
                 calculation service.
               </p>
               <div className="actions">
@@ -1730,10 +1894,42 @@ export default function Page() {
             </>
           )}
           {[2, 3].includes(step) && (
-            <Source source={source} file={fileRef.current} load={load} />
+            <Source
+              source={source}
+              load={(page) => load(fileRef.current, page)}
+            />
+          )}
+          {step === 2 && source && (
+            <Review
+              key={source.page + source.method}
+              doc={source}
+              s={s}
+              update={update}
+              edit={edit}
+              addCell={(c) =>
+                open({
+                  old: null,
+                  row: { ...entry(c.day, c.start, c.end, ""), cellId: c.id },
+                })
+              }
+              vision={vision}
+              scan={scan}
+              busy={!!busy}
+            />
           )}
           {step === 2 && <Subjects {...{ s, update, edit }} />}
           {step === 3 && <Week {...{ s, update, edit }} />}
+          {step === 3 && s.imported && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={s.reviewed}
+                onChange={(e) => update({ reviewed: e.target.checked })}
+              />
+              I’ve checked the days, subjects, batches, times and attendance
+              units against my timetable.
+            </label>
+          )}
           {step === 4 && <Rules {...{ s, update }} />}
           {step === 5 && <Dates {...{ s, update }} />}
           {step === 6 && (
@@ -1825,17 +2021,17 @@ export default function Page() {
                     ? s.rows.map((t) =>
                         t === editor.old
                           ? r
-                          : rename && t.name === editor.old.name
+                          : rename && subjectKey(t) === subjectKey(editor.old)
                             ? { ...t, name: r.name }
                             : t,
                       )
                     : [...s.rows, r],
-                  ...(!editor.old && r.batch && !s.batch
-                    ? { batch: r.batch }
+                  ...(r.division && !s.division ? { division: "?" } : {}),
+                  ...(r.cellId
+                    ? { resolutions: { ...s.resolutions, [r.cellId]: null } }
                     : {}),
-                  ...(!editor.old && r.minor && !s.minor
-                    ? { minor: r.minor }
-                    : {}),
+                  ...(r.batch && !s.batch ? { batch: r.batch } : {}),
+                  ...(r.minor && !s.minor ? { minor: r.minor } : {}),
                 });
                 open(null);
               }}
