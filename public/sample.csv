@@ -1,0 +1,20 @@
+Day,Start,End,Subject,Type,Batch,Minor,Units
+Monday,09:00,10:00,Computer Networks,Theory,,,1
+Monday,10:00,11:00,Operating Systems,Theory,,,1
+Monday,11:00,13:00,Networks Lab,Lab,A1,,1
+Monday,11:00,13:00,OS Lab,Lab,A2,,1
+Tuesday,09:00,10:00,Operating Systems,Theory,,,1
+Tuesday,10:00,11:00,Data Mining,Theory,,,1
+Tuesday,11:00,12:00,Digital Forensics,Minor,,Security,1
+Tuesday,11:00,12:00,Deep Learning,Minor,,AI,1
+Wednesday,09:00,10:00,Computer Networks,Theory,,,1
+Wednesday,10:00,11:00,Data Mining,Theory,,,1
+Wednesday,11:00,13:00,Networks Lab,Lab,A2,,1
+Wednesday,11:00,13:00,OS Lab,Lab,A1,,1
+Thursday,09:00,10:00,Operating Systems,Theory,,,1
+Thursday,10:00,11:00,Data Mining,Theory,,,1
+Thursday,11:00,12:00,Computer Networks,Theory,,,1
+Friday,10:00,12:00,Mini Project,Project,,,1
+Friday,12:00,13:00,Digital Forensics,Minor,,Security,1
+Friday,12:00,13:00,Deep Learning,Minor,,AI,1
+Saturday,09:00,10:00,Data Mining,Theory,,,1

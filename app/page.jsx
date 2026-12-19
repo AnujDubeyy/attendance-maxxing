@@ -1,0 +1,1848 @@
+"use client";
+import { useEffect, useState, useRef } from "react";
+import {
+  Plus,
+  X,
+  Upload,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import { csv, entry, readFile } from "../lib/read.mjs";
+import {
+  days,
+  add,
+  weekday,
+  iso,
+  dateAt,
+  display,
+  validateWeek,
+  groups,
+  plan,
+} from "../lib/plan.mjs";
+import india from "../lib/india.json";
+
+const uniq = (a) => [...new Set(a.filter(Boolean))];
+const key = "am-mvp-1";
+const fresh = (start) => ({
+  rows: [],
+  batch: "",
+  minor: "",
+  target: 75,
+  lab: 75,
+  mode: "each",
+  interval: 0,
+  period: "cumulative",
+  sat: "every",
+  start,
+  end: add(start, 111),
+  style: "long",
+  commute: 45,
+  events: [],
+  pins: {},
+  history: {},
+  region: "India",
+  clubs: "",
+  source: "",
+  mid: false,
+});
+const today = () =>
+  new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+const active = (s) =>
+  s.rows.filter(
+    (r) =>
+      r.enabled &&
+      !r.skip &&
+      (!r.batch || r.batch === s.batch || s.batch === "*") &&
+      (!r.minor || r.minor === s.minor || s.minor === "*"),
+  );
+const order = (a, b) => a.day - b.day || a.start.localeCompare(b.start);
+const kinds = {
+  holiday: "College closed",
+  must: "Must attend",
+  credit: "Event · attendance credited",
+  absent: "Event · lectures missed",
+};
+const types = ["Theory", "Lab", "Minor", "Elective", "Project", "Activity"];
+const steps = [
+  "Documents",
+  "Subjects",
+  "Your week",
+  "Rules",
+  "Dates",
+  "Breaks",
+  "Your plan",
+];
+const seed = "2027-01-04";
+function Brand({ onClick }) {
+  return (
+    <button
+      className="brand"
+      onClick={onClick}
+      aria-label="Attendance Maxxing home"
+    >
+      attendance
+      <br />
+      <span>maxxing</span>
+    </button>
+  );
+}
+function Star({ className = "" }) {
+  return (
+    <svg className={className} viewBox="0 0 60 60" aria-hidden="true">
+      <path
+        d="M30 0Q33 28 60 30Q33 32 30 60Q27 33 0 30Q27 27 30 0"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+function Curve() {
+  const [n, set] = useState(75);
+  const x = (p) => 53 + p * 3.84,
+    y = (p) => 278 - 203 * Math.exp(-0.5 * ((p - 75) / 11.5) ** 2);
+  const line = Array.from(
+    { length: 201 },
+    (_, i) => (i ? "L" : "M") + x(i / 2).toFixed(1) + " " + y(i / 2).toFixed(1),
+  ).join(" ");
+  const drag = (e) => {
+    const el = e.currentTarget.getBoundingClientRect(),
+      p = Math.round((((e.clientX - el.left) / el.width) * 490 - 53) / 3.84);
+    set(Math.min(100, Math.max(0, Math.abs(75 - p) < 2 ? 75 : p)));
+  };
+  return (
+    <div className="paper">
+      <div className="tape" />
+      <div className="holes" />
+      <svg
+        viewBox="0 0 490 360"
+        className="curve"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) drag(e);
+        }}
+        aria-label="A playful curve of pleasure against attendance, peaking at 75%"
+        role="img"
+      >
+        <defs>
+          <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+            <circle cx="2.5" cy="2.5" r="1" fill="#171912" opacity=".37" />
+          </pattern>
+        </defs>
+        <path d={line + " V278 H53Z"} fill="#a0f532" />
+        <path d={line + " V278 H53Z"} fill="url(#dots)" />
+        <g
+          fill="none"
+          stroke="#101111"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={line} pathLength="1" className="ink" />
+          <path d="M52 278 Q49 141 52 53 l-8 14 m8-14 8 14 M47 279 Q230 276 459 279 l-15 -8 m15 8 -15 8" />
+          <path d="M341 78 L341 277" strokeWidth="2.3" strokeDasharray="6 6" />
+          <path d="M228 99Q262 46 319 70l-17-15m17 15 -22 4" strokeWidth="3" />
+          <path d="M329 45l-6-12m19 9 1-17m11 22 10-13" />
+        </g>
+        <g
+          textAnchor="middle"
+          fontFamily="Pen, cursive"
+          fontSize="21"
+          fill="#101111"
+        >
+          <text transform="translate(30,173) rotate(-90)">Pleasure</text>
+          <text x="254" y="338">
+            Attendance (%)
+          </text>
+          <text x="54" y="304">
+            0
+          </text>
+          <text x="438" y="304">
+            100
+          </text>
+          <ellipse
+            cx="341"
+            cy="301"
+            rx="34"
+            ry="18"
+            fill="#a0f532"
+            transform="rotate(-7 341 301)"
+          />
+          <text x="341" y="308" fontSize="24">
+            75%
+          </text>
+          <g transform="rotate(-9 167 132)" fontSize="27">
+            <text x="165" y="110">
+              Maximum
+            </text>
+            <text x="165" y="138">
+              pleasure
+            </text>
+            <path
+              d="M110 145Q155 142 217 147"
+              stroke="#111"
+              strokeWidth="2"
+              fill="none"
+            />
+          </g>
+        </g>
+        <circle
+          cx={x(n)}
+          cy={y(n)}
+          r="11"
+          fill="#fff"
+          stroke="#111"
+          strokeWidth="4"
+        />
+        <circle cx={x(n)} cy={y(n)} r="5" fill="#111" />
+      </svg>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        value={n}
+        aria-label="Explore the attendance curve"
+        onChange={(e) => set(+e.target.value)}
+      />
+      <div className="face">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle
+            cx="50"
+            cy="50"
+            r="47"
+            fill="#a0f532"
+            stroke="black"
+            strokeWidth="4"
+          />
+          <g fill="#080808">
+            <ellipse cx="36" cy="36" rx="5" ry="13" />
+            <ellipse cx="63" cy="36" rx="5" ry="13" />
+          </g>
+          <path
+            d={
+              n === 75
+                ? "M19 54C30 91 69 91 81 54M14 56l10-5m52 0 10 5"
+                : "M22 70Q50 50 78 70"
+            }
+            stroke="black"
+            strokeWidth="5"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </svg>
+      </div>
+      <span className="joke" aria-live="polite">
+        {n === 75
+          ? "(that’s what she said)"
+          : n +
+            "% · " +
+            (n < 60
+              ? "HOD wants a word."
+              : n < 75
+                ? "A little to the right…"
+                : n > 94
+                  ? "Do you live here?"
+                  : "A little to the left…")}
+      </span>
+    </div>
+  );
+}
+function Wave() {
+  return (
+    <svg
+      className="wave"
+      viewBox="0 0 1440 64"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path
+        fill="#a0f532"
+        d="M0 26C260 107 428 -33 751 17S1160 -25 1440 30V64H0Z"
+      />
+      <path
+        fill="#e9ffcf"
+        d="M0 32C260 113 428 -27 751 23S1160 -19 1440 36V64H0Z"
+      />
+    </svg>
+  );
+}
+function Hero({ go, sample, saved, resume }) {
+  return (
+    <>
+      <header className="top wrap">
+        <Brand onClick={() => window.scrollTo(0, 0)} />
+        <nav>
+          <a href="#how">How it works</a>
+          <button className="outline" onClick={saved ? resume : sample}>
+            {saved ? "Resume plan" : "Try a sample"}
+          </button>
+        </nav>
+      </header>
+      <main className="hero wrap">
+        <div className="copy">
+          <div className="pre">
+            We believe <Star />
+          </div>
+          <h1>
+            College is
+            <br />
+            fun until
+            <br />
+            you keep
+            <br />
+            hitting the
+            <br />
+            <em>right spot.</em>
+          </h1>
+          <p>
+            Turn your timetable into a leave plan that keeps your attendance on
+            target.
+          </p>
+          <div className="actions">
+            <button className="primary" onClick={() => go(1)}>
+              <Upload size={20} strokeWidth={2.7} /> Upload timetable
+            </button>
+            <button className="plain" onClick={() => go(2)}>
+              Enter manually
+            </button>
+          </div>
+        </div>
+        <Curve />
+      </main>
+      <Wave />
+      <section className="mint" id="how">
+        <div className="wrap explain">
+          <h2>How it works</h2>
+          <div className="trio">
+            {[
+              [
+                "Pick your classes",
+                "Upload your timetable. Check your batch, labs, minor and any projects that count.",
+              ],
+              [
+                "Set your limits",
+                "Choose how often attendance is checked, set your targets and confirm college holidays.",
+              ],
+              [
+                "Find your break",
+                "Pin a day off and see which other dates change to keep each subject on track.",
+              ],
+            ].map(([title, body]) => (
+              <div key={title}>
+                <Star />
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </div>
+            ))}
+          </div>
+          <button className="primary dark" onClick={sample}>
+            Try a sample timetable
+          </button>
+        </div>
+      </section>
+      <footer className="wrap">
+        <Brand onClick={() => window.scrollTo(0, 0)} />
+        <span>75% is the joke. You set the actual rules.</span>
+      </footer>
+    </>
+  );
+}
+function Select({ value, options, onChange, label }) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      {Object.entries(options).map(([k, v]) => (
+        <option key={k} value={k}>
+          {v}
+        </option>
+      ))}
+    </select>
+  );
+}
+function Field({ label, children }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+function Options({ label, value, values, set }) {
+  return (
+    <fieldset>
+      <legend>{label}</legend>
+      <div className="options">
+        {Object.entries(values).map(([k, v]) => (
+          <button
+            key={k}
+            aria-pressed={k === String(value)}
+            onClick={() => set(k)}
+          >
+            {k === String(value) && <Check size={16} />}
+            {v}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+const sortedRows = (rr) => rr.slice().sort(order);
+function Source({ source, file, load }) {
+  return source ? (
+    <details className="source" open={source.rows.length === 0}>
+      <summary>
+        Check original document{" "}
+        {source.pages > 1
+          ? "· page " + source.page + " of " + source.pages
+          : ""}
+      </summary>
+      {source.pages > 1 && (
+        <label>
+          Use timetable page{" "}
+          <select
+            value={source.page}
+            onChange={(e) => load(file, +e.target.value)}
+          >
+            {Array.from({ length: source.pages }, (_, i) => (
+              <option key={i}>{i + 1}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {source.preview && (
+        <details>
+          <summary>See extracted text</summary>
+          <pre>{source.text || "No text was detected."}</pre>
+        </details>
+      )}
+      {source.preview ? (
+        <img alt="Timetable source" src={source.preview} />
+      ) : (
+        <pre>{source.text}</pre>
+      )}
+    </details>
+  ) : null;
+}
+function Edit({ row, save, close, remove }) {
+  const [r, set] = useState(row),
+    dialog = useRef(null),
+    [rename, apply] = useState(true);
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+  const patch = (prop, v) => set({ ...r, [prop]: v });
+  return (
+    <dialog ref={dialog} onCancel={close}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(
+            {
+              ...r,
+              name: r.name.trim(),
+              minor: r.minor.trim(),
+              batch: r.batch.trim(),
+            },
+            rename,
+          );
+        }}
+      >
+        <div className="line">
+          <h3>{remove ? "Edit class" : "Add class"}</h3>
+          <button
+            type="button"
+            className="icon"
+            onClick={close}
+            aria-label="Close"
+          >
+            <X />
+          </button>
+        </div>
+        <Field label="Subject or activity">
+          <input
+            required
+            value={r.name}
+            maxLength="100"
+            onChange={(e) => patch("name", e.target.value)}
+          />
+        </Field>
+        {remove && r.name !== row.name && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={rename}
+              onChange={(e) => apply(e.target.checked)}
+            />
+            Rename all “{row.name}” sessions
+          </label>
+        )}
+        <div className="pair">
+          <Field label="Weekday">
+            <Select
+              value={r.day}
+              options={{ ...days }}
+              onChange={(v) => patch("day", +v)}
+            />
+          </Field>
+          <Field label="Type">
+            <Select
+              value={r.type}
+              options={Object.fromEntries(types.map((t) => [t, t]))}
+              onChange={(v) => patch("type", v)}
+            />
+          </Field>
+          {["start", "end"].map((k) => (
+            <Field key={k} label={k === "start" ? "Starts" : "Ends"}>
+              <input
+                type="time"
+                required
+                value={r[k]}
+                onChange={(e) => patch(k, e.target.value)}
+              />
+            </Field>
+          ))}
+          {["batch", "minor"].map((k) => (
+            <Field
+              key={k}
+              label={
+                k === "batch" ? "Batch, if specific" : "Minor, if specific"
+              }
+            >
+              <input
+                value={r[k]}
+                maxLength="45"
+                onChange={(e) => patch(k, e.target.value)}
+              />
+            </Field>
+          ))}
+          <Field label="Attendance units">
+            <input
+              type="number"
+              required
+              min={1}
+              max={20}
+              value={r.units}
+              onChange={(e) => patch("units", e.target.value)}
+            />
+          </Field>
+          <Field label="Attendance">
+            <Select
+              value={r.policy}
+              options={{ count: "Count", must: "Required", ignore: "Optional" }}
+              onChange={(v) => patch("policy", v)}
+            />
+          </Field>
+        </div>
+        {r.end <= r.start && (
+          <p role="alert">End time must follow start time.</p>
+        )}
+        {remove && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!r.skip}
+              onChange={(e) => patch("skip", !e.target.checked)}
+            />
+            Include this session in my week
+          </label>
+        )}
+        <div className="line">
+          {remove && (
+            <button type="button" className="plain" onClick={remove}>
+              <Trash2 size={16} /> Delete
+            </button>
+          )}
+          <button
+            disabled={r.end <= r.start || !r.name.trim()}
+            className="primary"
+          >
+            Save class
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+function Subjects({ s, update, edit }) {
+  const entries = uniq(s.rows.map((r) => r.name)),
+    batches = uniq(s.rows.map((r) => r.batch)),
+    minors = uniq(s.rows.map((r) => r.minor));
+  const change = (name, v) =>
+    update({ rows: s.rows.map((r) => (r.name === name ? { ...r, ...v } : r)) });
+  return (
+    <>
+      <div className="pair">
+        <Field label="Which batch are you in?">
+          <Select
+            options={{
+              ...(s.batch === "?" ? { "?": "Select your batch" } : {}),
+              "": "Common classes only",
+              ...Object.fromEntries(batches.map((b) => [b, b])),
+              "*": "Choose per class",
+            }}
+            value={s.batch}
+            onChange={(batch) => update({ batch })}
+          />
+        </Field>
+        <Field label="Which minor do you take?">
+          <Select
+            options={{
+              ...(s.minor === "?" ? { "?": "Select your minor" } : {}),
+              "": "No minor",
+              ...Object.fromEntries(minors.map((b) => [b, b])),
+              "*": "Choose per class",
+            }}
+            value={s.minor}
+            onChange={(minor) => update({ minor })}
+          />
+        </Field>
+      </div>
+      <p className="hint">
+        Check every subject against your source. OCR may confuse I, l and 1 or
+        split merged cells. Use the pencil to correct a name across all
+        sessions. Batch and minor are separate. If your group varies, choose per
+        class and edit the week. Add missing labs or minors below.
+      </p>
+      {["Subjects & labs", "Projects & activities"].map((title, i) => {
+        const list = entries.filter(
+          (name) =>
+            ["Project", "Activity"].includes(
+              s.rows.find((r) => r.name === name).type,
+            ) === !!i,
+        );
+        return list.length ? (
+          <section key={i} className="block">
+            <h3>{title}</h3>
+            {i === 1 && (
+              <p className="hint">
+                Include mini projects? Choose Count for attendance, Required for
+                compulsory sessions, or Optional to free the slot. Add
+                individual review days under Dates.
+              </p>
+            )}
+            {list.map((name) => {
+              const r = s.rows.find((r) => r.name === name),
+                rs = s.rows.filter((t) => t.name === name),
+                match = rs.some(
+                  (t) =>
+                    (!t.batch || t.batch === s.batch || s.batch === "*") &&
+                    (!t.minor || t.minor === s.minor || s.minor === "*"),
+                );
+              return (
+                <div className="item" key={name}>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={r.enabled}
+                      onChange={(e) =>
+                        change(name, { enabled: e.target.checked })
+                      }
+                    />
+                    <span>
+                      {name}
+                      <small>
+                        {uniq([
+                          r.name.toLowerCase().includes(r.type.toLowerCase())
+                            ? ""
+                            : r.type,
+                          ...rs.map((t) => t.batch),
+                          ...rs.map((t) => (t.minor === t.name ? "" : t.minor)),
+                        ]).join(" · ")}
+                        {!match ? " · Outside your selection" : ""}
+                      </small>
+                    </span>
+                  </label>
+                  <Select
+                    label={"Attendance for " + name}
+                    value={r.policy}
+                    onChange={(policy) => change(name, { policy })}
+                    options={{
+                      count: "Count",
+                      must: "Required",
+                      ignore: "Optional",
+                    }}
+                  />
+                  <button
+                    className="icon"
+                    title={"Edit " + name + " or rename all sessions"}
+                    onClick={() => edit(r)}
+                  >
+                    <Pencil size={17} />
+                  </button>
+                </div>
+              );
+            })}
+          </section>
+        ) : null;
+      })}
+      {s.rows.some((r) => r.skip) && (
+        <div className="block">
+          <h3>Excluded sessions</h3>
+          {s.rows
+            .filter((r) => r.skip)
+            .map((r, i) => (
+              <button key={i} className="plain" onClick={() => edit(r)}>
+                {days[r.day]} · {r.start} {r.name}
+              </button>
+            ))}
+        </div>
+      )}
+      <button className="secondary" onClick={() => edit(null)}>
+        <Plus size={17} />
+        Add a class
+      </button>
+    </>
+  );
+}
+function Week({ s, update, edit }) {
+  const rows = sortedRows(active(s));
+  return (
+    <>
+      <div className="line">
+        <div>
+          <b>{rows.length} sessions per full week</b>
+          <p className="hint">
+            Select a session to edit its time, type, batch or units. A two-hour
+            lab may count once or twice.
+          </p>
+        </div>
+        <button className="secondary" onClick={() => edit(null)}>
+          <Plus size={17} />
+          Add class
+        </button>
+      </div>
+      <div className="week">
+        {days.map((day, i) => (
+          <div key={day}>
+            <b>{day}</b>
+            <div className="lessons">
+              {rows
+                .filter((r) => r.day === i)
+                .map((r, j) => (
+                  <button key={j} onClick={() => edit(r)} className={r.policy}>
+                    <strong>{r.name}</strong>
+                    <small>
+                      {r.start} – {r.end}
+                    </small>
+                    <small>
+                      {r.type} ·{" "}
+                      {r.policy === "count"
+                        ? r.units + " unit" + (+r.units === 1 ? "" : "s")
+                        : r.policy === "ignore"
+                          ? "Optional"
+                          : "Required"}
+                    </small>
+                  </button>
+                ))}
+              {!rows.some((r) => r.day === i) && (
+                <button className="empty" onClick={() => edit(null, i)}>
+                  + Add
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      <Field
+        label={
+          rows.some((r) => r.day === 5)
+            ? "Saturday classes detected. When do they run?"
+            : "Saturday schedule · add sessions above if needed"
+        }
+      >
+        <Select
+          value={s.sat}
+          onChange={(sat) => update({ sat })}
+          options={{
+            every: "Follow the timetable",
+            off: "All Saturdays off",
+            24: "Second and fourth off",
+          }}
+        />
+      </Field>
+    </>
+  );
+}
+function Rules({ s, update }) {
+  const fields = uniq(active(s).flatMap((c) => groups(c, s)));
+  const number = (k, l) => (
+    <Field label={l}>
+      <input
+        type="number"
+        min="0"
+        max="100"
+        value={s[k]}
+        onChange={(e) => update({ [k]: e.target.value })}
+      />
+    </Field>
+  );
+  return (
+    <>
+      <Options
+        label="How does your college count attendance?"
+        value={s.mode}
+        set={(mode) => update({ mode, history: {} })}
+        values={{
+          each: "Per subject & lab",
+          theory: "Theory only",
+          overall: "Overall",
+          both: "Both",
+        }}
+      />
+      <div className="pair">
+        {number(
+          "target",
+          s.mode === "overall"
+            ? "Overall target (%)"
+            : s.mode === "both"
+              ? "Theory & overall target (%)"
+              : "Theory target (%)",
+        )}
+        {["each", "both"].includes(s.mode) && number("lab", "Lab target (%)")}
+      </div>
+      <p className="hint">
+        Use the higher of your own target and the college minimum.{" "}
+        {s.mode === "theory"
+          ? "Labs will stay protected. Mark optional labs in Subjects."
+          : "Required sessions are protected but ungraded. Optional sessions do not count."}
+      </p>
+      <Options
+        label="When is attendance checked?"
+        values={{ 1: "Monthly", 2: "Every two months", 0: "Semester end" }}
+        value={s.interval}
+        set={(interval) => update({ interval })}
+      />
+      {+s.interval !== 0 && (
+        <Options
+          label="What happens after a check?"
+          values={{ cumulative: "Carry totals forward", reset: "Start fresh" }}
+          value={s.period}
+          set={(period) => update({ period })}
+        />
+      )}
+      <div className="pair">
+        {["start", "end"].map((k) => (
+          <Field
+            key={k}
+            label={k === "start" ? "Plan from" : "Last teaching day"}
+          >
+            <input
+              type="date"
+              value={s[k]}
+              onChange={(e) => update({ [k]: e.target.value, pins: {} })}
+            />
+          </Field>
+        ))}
+      </div>
+      <p className="hint">
+        Checks use calendar months from the start month. For a semester in
+        progress, start with the next unrecorded teaching day.
+      </p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={s.mid}
+          onChange={(e) => update({ mid: e.target.checked, history: {} })}
+        />
+        I already have attendance records
+      </label>
+      {s.mid && (
+        <section className="block">
+          <p>
+            Enter totals before the plan starts, within the current counting
+            period.
+          </p>
+          {fields.map((g) => (
+            <div className="record" key={g}>
+              <b>{g}</b>
+              {["present", "held"].map((k) => (
+                <Field key={k} label={k === "present" ? "Attended" : "Held"}>
+                  <input
+                    type="number"
+                    min={0}
+                    value={s.history[g]?.[k] ?? ""}
+                    onChange={(e) =>
+                      update({
+                        history: {
+                          ...s.history,
+                          [g]: { ...s.history[g], [k]: e.target.value },
+                        },
+                      })
+                    }
+                  />
+                </Field>
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
+function Dates({ s, update }) {
+  const [event, setEvent] = useState({
+    from: s.start,
+    to: s.start,
+    name: "",
+    kind: "holiday",
+  });
+  const [club, setClub] = useState({
+    name: "",
+    from: s.start,
+    to: s.start,
+    credit: "credit",
+    missed: 1,
+  });
+  const [extra, setExtra] = useState([]),
+    [progress, setProgress] = useState("");
+  const append = (e) => update({ events: [...s.events, e] });
+  const suggestions = [
+    ...extra,
+    ...Object.entries(india[s.region]).map(([from, name]) => ({
+      from,
+      name,
+      to: from,
+      kind: "holiday",
+    })),
+  ].filter((e) => e.from >= s.start && e.from <= s.end);
+  const dateInputs = (e, set) => (
+    <div className="pair">
+      {["from", "to"].map((k) => (
+        <Field key={k} label={k === "from" ? "From" : "Through"}>
+          <input
+            type="date"
+            min={s.start}
+            max={s.end}
+            value={e[k]}
+            onChange={(a) =>
+              set({
+                ...e,
+                [k]: a.target.value,
+                ...(k === "from" && a.target.value > e.to
+                  ? { to: a.target.value }
+                  : {}),
+              })
+            }
+          />
+        </Field>
+      ))}
+    </div>
+  );
+  const valid = (e) => e.from >= s.start && e.from <= e.to && e.to <= s.end;
+  async function calendar(f) {
+    if (!f) return;
+    setProgress("Reading calendar…");
+    try {
+      const { text, pages } = await readFile(f, setProgress);
+      const found = [];
+      for (const l of text.split("\n")) {
+        const m = l.match(
+          /\b(?:(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})|(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})|(\d{1,2})\s+([a-z]{3,9})[ ,]+(\d{4}))\b/i,
+        );
+        if (!m) continue;
+        const mm =
+          m[2] || m[5] || String(new Date(m[8] + " 1, 2027").getMonth() + 1);
+        const from =
+          (m[1] || m[6] || m[9]) +
+          "-" +
+          mm.padStart(2, "0") +
+          "-" +
+          (m[3] || m[4] || m[7]).padStart(2, "0");
+        if (
+          !isNaN(+dateAt(from)) &&
+          iso(dateAt(from)) === from &&
+          from >= s.start &&
+          from <= s.end
+        )
+          found.push({
+            from,
+            to: from,
+            kind: "holiday",
+            name: l.replace(m[0], "").trim().slice(0, 80) || "Calendar date",
+          });
+      }
+      setExtra(found);
+      setProgress(
+        found.length +
+          " candidate dates in range. Tick only confirmed closures. Add ranges and exams separately." +
+          (pages > 1 ? " Only page 1 was read." : ""),
+      );
+    } catch {
+      setProgress("Could not read calendar. Add dates manually.");
+    }
+  }
+  return (
+    <>
+      <h3>College holidays</h3>
+      <p className="hint">
+        Tick only dates your college closes. State suggestions come from Python
+        holidays 0.111 for 2025–30. Verify festival dates with your college.
+      </p>
+      <div className="pair">
+        <Field label="India · state or territory">
+          <Select
+            value={s.region}
+            onChange={(region) => update({ region })}
+            options={Object.fromEntries(Object.keys(india).map((k) => [k, k]))}
+          />
+        </Field>
+        <Field label="Academic calendar (optional)">
+          <input
+            type="file"
+            accept="image/*,.pdf,.csv,.txt"
+            onChange={(e) => calendar(e.target.files[0])}
+          />
+        </Field>
+      </div>
+      {progress && <p role="status">{progress}</p>}
+      <div className="suggestions">
+        {!suggestions.length &&
+          "No suggestions for this period. Add any closures below."}
+        {suggestions.map((e, i) => {
+          const checked = s.events.find(
+            (ev) =>
+              ev.name === e.name && ev.from === e.from && ev.kind === "holiday",
+          );
+          return (
+            <label className="check" key={i}>
+              <input
+                type="checkbox"
+                checked={!!checked}
+                onChange={() =>
+                  checked
+                    ? update({
+                        events: s.events.filter((ev) => ev !== checked),
+                      })
+                    : append(e)
+                }
+              />
+              <span>
+                <small>{display(e.from)}</small>
+                {e.name}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      <section className="block">
+        <h3>Add a closure or required day</h3>
+        <div className="pair">
+          <Field label="Name">
+            <input
+              placeholder="Vacation, project review…"
+              value={event.name}
+              onChange={(e) => setEvent({ ...event, name: e.target.value })}
+            />
+          </Field>
+          <Field label="Treatment">
+            <Select
+              options={{ holiday: "College closed", must: "Must attend" }}
+              value={event.kind}
+              onChange={(kind) => setEvent({ ...event, kind })}
+            />
+          </Field>
+        </div>
+        {dateInputs(event, setEvent)}
+        <button
+          className="secondary"
+          disabled={!valid(event)}
+          onClick={() => {
+            append({ ...event, name: event.name.trim() || kinds[event.kind] });
+            setEvent({ ...event, name: "" });
+          }}
+        >
+          <Plus size={16} />
+          Add dates
+        </button>
+      </section>
+      <Options
+        label="Are you in a club, team or committee?"
+        values={{ yes: "Yes", no: "No" }}
+        value={s.clubs}
+        set={(clubs) => update({ clubs })}
+      />
+      {s.clubs === "yes" && (
+        <Options
+          label="Any events this semester?"
+          values={{ yes: "Yes", no: "None yet" }}
+          value={s.hasEvents}
+          set={(hasEvents) => update({ hasEvents })}
+        />
+      )}
+      {s.clubs === "yes" && s.hasEvents === "yes" && (
+        <section className="block">
+          <Field label="Club and event">
+            <input
+              placeholder="Team Arena · Sports Fest"
+              value={club.name}
+              onChange={(e) => setClub({ ...club, name: e.target.value })}
+            />
+          </Field>
+          <Options
+            label="Does college give you attendance for it?"
+            values={{ credit: "Yes, confirmed", absent: "No / pending" }}
+            value={club.credit}
+            set={(credit) => setClub({ ...club, credit })}
+          />
+          {club.credit === "absent" && (
+            <Field label="How many consecutive days will you miss lectures?">
+              <input
+                type="number"
+                min={1}
+                max={365}
+                value={club.missed}
+                onChange={(e) => {
+                  const missed = Math.floor(Math.max(1, +e.target.value));
+                  setClub({
+                    ...club,
+                    missed,
+                    to: add(club.from || s.start, Math.min(365, +missed) - 1),
+                  });
+                }}
+              />
+            </Field>
+          )}
+          {dateInputs(club, (v) =>
+            setClub({
+              ...v,
+              missed:
+                1 + Math.round((dateAt(v.to) - dateAt(v.from)) / 86400000),
+            }),
+          )}
+          <p className="hint">
+            Covers all scheduled lectures in the range. Add separate ranges for
+            preparation days or non-consecutive absences. Holidays use no
+            attendance.
+          </p>
+          <button
+            className="secondary"
+            disabled={!valid(club) || !club.name.trim()}
+            onClick={() => {
+              append({ ...club, kind: club.credit });
+              setClub({ ...club, name: "" });
+            }}
+          >
+            <Plus size={16} />
+            Save event
+          </button>
+        </section>
+      )}
+      {!!s.events.length && (
+        <section className="block">
+          <h3>Saved dates</h3>
+          {s.events.map((e, i) => (
+            <div key={i} className="line item">
+              <div>
+                {e.name}
+                <small>
+                  {display(e.from)} – {display(e.to)} · {kinds[e.kind]}
+                  {!valid(e) ? " · Check date range" : ""}
+                </small>
+              </div>
+              <button
+                className="icon"
+                aria-label={"Remove " + e.name}
+                onClick={() =>
+                  update({ events: s.events.filter((_, k) => k !== i) })
+                }
+              >
+                <X size={18} />
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
+function Calendar({ s, result, update, go, busy }) {
+  const { timeline, periods, failures, longest } = result;
+  const [selected, set] = useState(
+    () => timeline.find((d) => d.status === "Off")?.date || timeline[0].date,
+  );
+  const d = timeline.find((d) => d.date === selected) || timeline[0],
+    month = d.date.slice(0, 7),
+    dates = timeline.filter((t) => t.date.startsWith(month));
+  const off = timeline.filter((t) => ["Off", "Pinned"].includes(t.status));
+  const months = uniq(timeline.map((t) => t.date.slice(0, 7)));
+  const move = (i) => {
+    const t = timeline.find((t) =>
+      t.date.startsWith(months[months.indexOf(month) + i]),
+    );
+    if (t) set(t.date);
+  };
+  const w = periods[d.period];
+  const pin = (val) => {
+    const pins = { ...s.pins };
+    if (val) pins[d.date] = val;
+    else delete pins[d.date];
+    update({ pins });
+  };
+  const downloadable = () => {
+    const output = [
+      "Date,Plan,Sessions",
+      ...timeline.map((t) =>
+        [
+          t.date,
+          t.status,
+          t.rows
+            .map((r) => r.start + " " + r.name.replace(/[\r\n"]/g, " "))
+            .join(" / "),
+        ]
+          .map((v) => '"' + v + '"')
+          .join(","),
+      ),
+    ].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([output], { type: "text/csv" }));
+    a.download = "attendance-plan.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  return (
+    <>
+      {failures.length > 0 ? (
+        <div className="error" role="alert">
+          Targets can’t be met under this plan. {failures.join(". ")}. Check
+          pinned leave, events and attendance records.
+        </div>
+      ) : (
+        <div className="score">
+          {[
+            [off.length, "leave days"],
+            [longest, "days in longest break"],
+            [
+              +((off.length * s.commute) / 30).toFixed(1) + " h",
+              "commute saved",
+            ],
+          ].map(([a, b]) => (
+            <div key={b}>
+              <strong>{a}</strong>
+              {b}
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="hint">
+        Select any teaching day to move leave or lock attendance. Projections
+        assume you attend every other scheduled class. Saved travel is
+        round-trip time on leave days.
+      </p>
+      <div className="results">
+        <div>
+          <div className="line">
+            <button
+              className="icon"
+              aria-label="Previous month"
+              disabled={month === months[0]}
+              onClick={() => move(-1)}
+            >
+              <ChevronLeft />
+            </button>
+            <h3>
+              {dateAt(d.date).toLocaleString("en-GB", {
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              })}
+            </h3>
+            <button
+              className="icon"
+              aria-label="Next month"
+              disabled={month === months.at(-1)}
+              onClick={() => move(1)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+          <div className="grid">
+            {days.map((day) => (
+              <b key={day}>{day.slice(0, 3)}</b>
+            ))}
+            {Array.from({ length: dates[0].dow }, (_, i) => (
+              <span key={i} />
+            ))}
+            {dates.map((day) => (
+              <button
+                key={day.date}
+                className={day.status}
+                aria-pressed={day.date === d.date}
+                aria-label={display(day.date) + " " + day.status}
+                onClick={() => set(day.date)}
+              >
+                {+day.date.slice(-2)}
+                <small>
+                  {{
+                    Off: "Leave",
+                    Class: "Go",
+                    Pinned: "Pin",
+                    Going: "Go ✓",
+                    Free: "Free",
+                    Required: "Must",
+                    Holiday: "Hol",
+                    Credited: "Credit",
+                  }[day.status] || day.status}
+                </small>
+              </button>
+            ))}
+          </div>
+          <div className="hint">
+            Lime = suggested leave · Pin = your leave · Must = protected · Hol =
+            holiday · Credit = credited event
+          </div>
+        </div>
+        <aside>
+          <h3>
+            {days[d.dow].slice(0, 3)}, {display(d.date)}
+          </h3>
+          <p>
+            {
+              {
+                Off: "Suggested day off",
+                Class: "Attend classes",
+                Required: "Attendance required",
+                Going: "Locked for attendance",
+                Pinned: "Your pinned leave",
+                Event: "Uncredited event",
+                Credited: "Credited event",
+                Holiday: "College holiday",
+                Free: "No classes",
+              }[d.status]
+            }
+          </p>
+          {d.events.map((e, i) => (
+            <div key={i}>{e}</div>
+          ))}
+          {d.rows.map((r, i) => (
+            <div className="session" key={i}>
+              {r.name}
+              <small>
+                {r.start} – {r.end} · {r.type}
+              </small>
+            </div>
+          ))}
+          {d.status === "Class" && d.tight.length > 0 && (
+            <p className="hint">
+              Taking this day as well would affect {d.tight.join(", ")}. Pin it
+              to check for a swap.
+            </p>
+          )}
+          {["Off", "Class", "Pinned", "Going"].includes(d.status) && (
+            <div className="stack">
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => pin(d.status === "Pinned" ? "" : "leave")}
+              >
+                {d.status === "Pinned" ? "Unpin leave" : "Take this day off"}
+              </button>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => pin(d.status === "Going" ? "" : "go")}
+              >
+                {d.status === "Going" ? "Unlock attendance" : "I’ll attend"}
+              </button>
+            </div>
+          )}
+        </aside>
+      </div>
+      <section className="block">
+        <h3>Forecast through {display(w.to)}</h3>
+        <p className="hint">
+          {s.period === "reset" && +s.interval
+            ? "Counting from " + display(w.from)
+            : "Cumulative"}{" "}
+          · Select a date to see its checkpoint.
+        </p>
+        {w.totals.map((t) => (
+          <div className="line item" key={t.name}>
+            <b>{t.name}</b>
+            <span>
+              {t.total - t.missed}/{t.total} ·{" "}
+              <b>{((100 * (t.total - t.missed)) / t.total).toFixed(1)}%</b>
+              <small>Target {t.target}%</small>
+            </span>
+          </div>
+        ))}
+      </section>
+      <div className="actions">
+        <button className="secondary" onClick={() => go(3)}>
+          <Pencil size={16} />
+          Edit week
+        </button>
+        <button className="secondary" onClick={() => go(4)}>
+          Edit rules
+        </button>
+        <button className="secondary" onClick={() => go(5)}>
+          Edit dates
+        </button>
+        <button className="secondary" onClick={downloadable}>
+          <Download size={18} />
+          CSV
+        </button>
+        {Object.keys(s.pins).length > 0 && (
+          <button className="plain" onClick={() => update({ pins: {} })}>
+            Clear locks
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+function check(step, s) {
+  if (step === 2 && (s.batch === "?" || s.minor === "?"))
+    return "Confirm your batch and minor before plotting your week.";
+  if (step === 2 && !active(s).length)
+    return "Select your subjects or add a class to continue.";
+  if (step === 3)
+    return validateWeek(
+      active(s).filter((r) => r.day !== 5 || s.sat !== "off"),
+    );
+  if (step === 4) {
+    if (!s.start || !s.end || s.start > s.end || s.end > add(s.start, 365))
+      return "Choose a teaching period up to a year long.";
+    if (
+      [s.target, s.lab].some(
+        (v) => v === "" || +v > 100 || +v < 0 || !Number.isInteger(+v),
+      )
+    )
+      return "Use whole percentages from 0 through 100.";
+    const names = uniq(active(s).flatMap((c) => groups(c, s)));
+    if (!names.length)
+      return "No counted subjects. Check your attendance settings or add a counted class.";
+    if (s.mid)
+      for (const g of names) {
+        const h = s.history[g];
+        if (
+          !h ||
+          !h.held ||
+          !h.present ||
+          +h.held < +h.present ||
+          +h.present < 0 ||
+          ![h.held, h.present].every((x) => Number.isInteger(+x))
+        )
+          return "Enter valid attendance totals for " + g + ".";
+      }
+  }
+  if (
+    step === 6 &&
+    (!Number.isFinite(+s.commute) ||
+      s.commute === "" ||
+      s.commute < 0 ||
+      s.commute > 600)
+  )
+    return "Enter a one-way commute in minutes (0–600).";
+}
+export default function Page() {
+  const [s, set] = useState(() => fresh(seed)),
+    [step, setStep] = useState(0),
+    [busy, status] = useState(""),
+    [result, show] = useState(null),
+    [error, warn] = useState(""),
+    [source, preview] = useState(null),
+    [editor, open] = useState(null),
+    [saved, save] = useState(null);
+  const fileRef = useRef(),
+    token = useRef(0);
+  useEffect(() => {
+    set(fresh(today()));
+    try {
+      save(JSON.parse(localStorage.getItem(key)));
+    } catch {}
+  }, []);
+  function go(n) {
+    warn("");
+    setStep(n);
+    window.scrollTo(0, 0);
+  }
+  function update(patch) {
+    set((prev) => ({ ...prev, ...patch }));
+    warn("");
+  }
+  async function run(next) {
+    const id = ++token.current;
+    status("Checking attendance…");
+    warn("");
+    const payload = {
+      ...next,
+      source: "",
+      rows: active(next).filter((r) => next.sat !== "off" || r.day !== 5),
+      events: next.events.map((e) => ({ ...e, name: "" })),
+    };
+    try {
+      let data;
+      try {
+        const r = await fetch("/api/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        data = await r.json();
+      } catch {
+        data = plan(payload);
+      }
+      if (id !== token.current) return;
+      if (data.error) throw Error(data.error);
+      for (const d of data.timeline)
+        d.events = next.events
+          .filter((e) => e.from <= d.date && e.to >= d.date)
+          .map((e) => e.name);
+      show(data);
+      set(next);
+      if (step !== 7) go(7);
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+        save(next);
+      } catch {
+        warn(
+          "Your browser could not save this plan. Download the CSV before leaving.",
+        );
+      }
+    } catch (e) {
+      warn(e.message);
+    } finally {
+      if (id === token.current) status("");
+    }
+  }
+  async function sample() {
+    status("Opening sample…");
+    try {
+      const rows = csv(await (await fetch("/sample.csv")).text());
+      if (!rows.length) throw Error();
+      set({
+        ...fresh(seed),
+        rows,
+        batch: "A2",
+        minor: "Security",
+        source: "Sample timetable",
+        sat: "24",
+        events: [
+          {
+            name: "Republic Day",
+            from: "2027-01-26",
+            to: "2027-01-26",
+            kind: "holiday",
+          },
+        ],
+      });
+      preview(null);
+      go(2);
+    } catch {
+      warn("Cannot open the sample right now.");
+      go(1);
+    } finally {
+      status("");
+    }
+  }
+  async function load(file, page = 1) {
+    if (!file) return;
+    fileRef.current = file;
+    status("Reading timetable…");
+    warn("");
+    try {
+      const doc = await readFile(file, status, page);
+      preview({ ...doc, page });
+      const rows = doc.rows.slice(0, 250);
+      set({
+        ...fresh(today()),
+        source: file.name,
+        rows,
+        batch: rows.some((r) => r.batch) ? "?" : "",
+        minor: rows.some((r) => r.minor) ? "?" : "",
+      });
+      go(2);
+      if (!rows.length)
+        warn(
+          doc.retryFailed
+            ? "The image reader failed. Try a separate screenshot of this page or the CSV template."
+            : doc.text?.trim()
+              ? "Text was detected, but no classes could be matched to weekdays and times. Check the page, then try a crop that includes both headers or use the CSV template."
+              : "No text was detected. Try a clearer scan or use the CSV template.",
+        );
+      else if (doc.rows.length > 250)
+        warn("Showing the first 250 entries. Review and narrow your upload.");
+    } catch (err) {
+      console.warn("Timetable import", err.message, err.stack);
+      warn(
+        "Couldn’t read this file. Try a clear image, a single-page PDF or the CSV template. You can also enter classes manually.",
+      );
+    } finally {
+      status("");
+    }
+  }
+  function edit(r, day = 0) {
+    open({ old: r, row: r || entry(day, "09:00", "10:00", "") });
+  }
+  function start(n) {
+    set(fresh(today()));
+    preview(null);
+    go(n);
+  }
+  function next() {
+    const msg = check(step, s);
+    if (msg) {
+      warn(msg);
+      return;
+    }
+    if (step === 6) run(s);
+    else go(step + 1);
+  }
+  const headings = [
+    "",
+    "Your timetable",
+    "Pick your classes",
+    "Check your week",
+    "Attendance rules",
+    "Mark your dates",
+    "Pick your breaks",
+    "Your leave plan",
+  ];
+  const lower = [
+    "",
+    "",
+    "Plot my week",
+    "Confirm week",
+    "Set dates",
+    "Choose breaks",
+    "Build my plan",
+  ];
+  if (!step)
+    return (
+      <Hero
+        go={start}
+        sample={sample}
+        saved={saved}
+        resume={() => {
+          preview(null);
+          set(saved);
+          go(6);
+          run(saved);
+        }}
+      />
+    );
+  return (
+    <div className="workspace">
+      <header className="top wrap">
+        <Brand onClick={() => go(0)} />
+        <nav>
+          <button className="outline" onClick={() => go(0)}>
+            Home
+          </button>
+        </nav>
+      </header>
+      <div className="desk">
+        <main className="work">
+          <div className="track">
+            {steps.map((t, i) => (
+              <button
+                key={t}
+                disabled={i + 1 >= step || !!busy}
+                className={i + 1 <= step ? "lit" : ""}
+                onClick={() => go(i + 1)}
+              >
+                <span>{t}</span>
+              </button>
+            ))}
+          </div>
+          <div className="line heading">
+            <h2>{headings[step]}</h2>
+            {s.source && step >= 2 && (
+              <span className="filename">{s.source}</span>
+            )}
+          </div>
+          {step === 1 && (
+            <>
+              <label
+                className="upload"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (!busy) load(e.dataTransfer.files[0]);
+                }}
+              >
+                <Upload size={36} />
+                <b>Choose a file or drop it here</b>
+                <span>PDF, JPG, PNG, WebP, CSV or XLSX · up to 20 MB</span>
+                <input
+                  disabled={!!busy}
+                  type="file"
+                  accept=".pdf,.csv,.xlsx,.tsv,image/*"
+                  onChange={(e) => {
+                    load(e.target.files[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <p className="hint">
+                Use a clear English timetable with weekday names and time
+                ranges. Review every extracted class. Your file stays in this
+                browser. Planning sends the selected schedule and rules to the
+                calculation service.
+              </p>
+              <div className="actions">
+                <button
+                  className="secondary"
+                  onClick={sample}
+                  disabled={!!busy}
+                >
+                  Try a sample
+                </button>
+                <button
+                  className="plain"
+                  disabled={!!busy}
+                  onClick={() => start(2)}
+                >
+                  Enter manually
+                </button>
+                <a href="/sample.csv" download>
+                  CSV template
+                </a>
+              </div>
+              <div className="examples">
+                <span>Test document recognition</span>
+                {["pdf", "png"].map((ext) => (
+                  <button
+                    key={ext}
+                    disabled={!!busy}
+                    className="plain"
+                    onClick={async () => {
+                      const name = "example." + ext;
+                      const blob = await (await fetch("/" + name)).blob();
+                      load(new File([blob], name, { type: blob.type }));
+                    }}
+                  >
+                    {ext === "pdf" ? "Sample PDF" : "Sample scan"}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {[2, 3].includes(step) && (
+            <Source source={source} file={fileRef.current} load={load} />
+          )}
+          {step === 2 && <Subjects {...{ s, update, edit }} />}
+          {step === 3 && <Week {...{ s, update, edit }} />}
+          {step === 4 && <Rules {...{ s, update }} />}
+          {step === 5 && <Dates {...{ s, update }} />}
+          {step === 6 && (
+            <>
+              <Options
+                label="What kind of holidays do you like?"
+                values={{
+                  long: "Long breaks",
+                  spread: "Spread them out",
+                  weekends: "Extended weekends",
+                  light: "Lightest class days",
+                }}
+                value={s.style}
+                set={(style) => update({ style })}
+              />
+              <Field label="How long does it take to get to college, one way? (minutes)">
+                <input
+                  type="number"
+                  min={0}
+                  max={600}
+                  value={s.commute}
+                  onChange={(e) => update({ commute: e.target.value })}
+                />
+              </Field>
+              <p className="hint">
+                Longer commutes give more weight to skipping light days.
+                Building a plan saves it in this browser and replaces the
+                previous saved plan.
+              </p>
+            </>
+          )}
+          {step === 7 && result && (
+            <Calendar
+              {...{ s, result, go, busy }}
+              update={(p) => run({ ...s, ...p })}
+            />
+          )}
+          {busy && <p role="status">{busy}</p>}
+          {error && (
+            <div role="alert" className="error">
+              {error}
+            </div>
+          )}
+          <div className="line bottom">
+            <button
+              className="plain"
+              disabled={!!busy}
+              onClick={() => go(step - 1)}
+            >
+              Back
+            </button>
+            {step > 1 && step < 7 && (
+              <button className="primary" disabled={!!busy} onClick={next}>
+                {lower[step]}
+              </button>
+            )}
+            {step === 7 && (
+              <button
+                className="plain"
+                onClick={() => {
+                  if (window.confirm("Remove this plan from this browser?")) {
+                    try {
+                      localStorage.removeItem(key);
+                    } catch {}
+                    save(null);
+                    start(0);
+                  }
+                }}
+              >
+                Forget this plan
+              </button>
+            )}
+          </div>
+          {editor && (
+            <Edit
+              row={editor.row}
+              close={() => open(null)}
+              remove={
+                editor.old
+                  ? () => {
+                      update({ rows: s.rows.filter((r) => r !== editor.old) });
+                      open(null);
+                    }
+                  : null
+              }
+              save={(r, rename) => {
+                update({
+                  rows: editor.old
+                    ? s.rows.map((t) =>
+                        t === editor.old
+                          ? r
+                          : rename && t.name === editor.old.name
+                            ? { ...t, name: r.name }
+                            : t,
+                      )
+                    : [...s.rows, r],
+                  ...(!editor.old && r.batch && !s.batch
+                    ? { batch: r.batch }
+                    : {}),
+                  ...(!editor.old && r.minor && !s.minor
+                    ? { minor: r.minor }
+                    : {}),
+                });
+                open(null);
+              }}
+            />
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
