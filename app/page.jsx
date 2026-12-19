@@ -11,7 +11,7 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { csv, entry, readFile } from "../lib/read.mjs";
+import { entry, readFile } from "../lib/read.mjs";
 import {
   days,
   add,
@@ -292,16 +292,18 @@ function Wave() {
     </svg>
   );
 }
-function Hero({ go, sample, saved, resume }) {
+function Hero({ go, saved, resume }) {
   return (
     <>
       <header className="top wrap">
         <Brand onClick={() => window.scrollTo(0, 0)} />
         <nav>
           <a href="#how">How it works</a>
-          <button className="outline" onClick={saved ? resume : sample}>
-            {saved ? "Resume plan" : "Try a sample"}
-          </button>
+          {saved && (
+            <button className="outline" onClick={resume}>
+              Resume plan
+            </button>
+          )}
         </nav>
       </header>
       <main className="hero wrap">
@@ -361,8 +363,8 @@ function Hero({ go, sample, saved, resume }) {
               </div>
             ))}
           </div>
-          <button className="primary dark" onClick={sample}>
-            Try a sample timetable
+          <button className="primary dark" onClick={() => go(1)}>
+            Upload your timetable
           </button>
         </div>
       </section>
@@ -1653,7 +1655,7 @@ export default function Page() {
       .then((r) => r.json())
       .then(({ providers = [] }) => {
         setProviders(providers);
-        setReader(providers[0] || "Local");
+        setReader(providers.length ? "AI" : "Local");
       })
       .catch(() => setReader("Local"));
     const frame = requestAnimationFrame(() => {
@@ -1737,37 +1739,6 @@ export default function Page() {
       if (id === token.current) status("");
     }
   }
-  async function sample() {
-    status("Opening sample…");
-    try {
-      const rows = csv(await (await fetch("/sample.csv")).text());
-      if (!rows.length) throw Error();
-      set({
-        ...fresh(seed),
-        rows,
-        batch: "*",
-        minor: "*",
-        division: "*",
-        source: "Sample timetable",
-        sat: "24",
-        events: [
-          {
-            name: "Republic Day",
-            from: "2027-01-26",
-            to: "2027-01-26",
-            kind: "holiday",
-          },
-        ],
-      });
-      preview(null);
-      go(2);
-    } catch {
-      warn("Cannot open the sample right now.");
-      go(1);
-    } finally {
-      status("");
-    }
-  }
   function accept(doc, page) {
     if (doc.rows.length > 250) throw Error("Choose a smaller timetable.");
     const rows = doc.rows;
@@ -1782,6 +1753,11 @@ export default function Page() {
       minor: "*",
     });
     go(2);
+  }
+  function failedScan() {
+    window.alert(
+      'The image ur uploading is either too blurry or unrecognizable..meri api key udaan se accha hai gpt mein upload this image and tell it to "genrate a structured graphical image of this timetable" and upload that image',
+    );
   }
   async function load(file, page = 1) {
     if (!file || busy || !reader) return;
@@ -1806,46 +1782,71 @@ export default function Page() {
           accept({ ...doc, page: null }, null);
           return;
         }
+        const order = ["Groq", "Gemini"].filter((p) => providers.includes(p));
+        if (!order.length) {
+          warn("AI scan is unavailable. Choose Local OCR.");
+          return;
+        }
+        const destination =
+          order.length === 2
+            ? "Groq first and Google Gemini if Groq fails"
+            : order[0];
         if (
           !window.confirm(
-            "Send page " +
+            "Send the whole timetable page " +
               page +
               " to " +
-              (reader === "Gemini" ? "Google Gemini" : "Groq (Qwen)") +
-              " for timetable extraction? The whole page will be shared.",
+              destination +
+              "?",
           )
         )
           return;
-        status("Reading with " + reader + "…");
         const blob = await (await fetch(doc.preview)).blob();
-        const response = await fetch("/api/extract", {
-          method: "POST",
-          headers: {
-            "Content-Type": "image/jpeg",
-            "X-Timetable-Page": "1",
-            "X-Vision-Provider": reader,
-          },
-          body: blob,
-        });
-        const result = await response.json();
-        if (id !== token.current) return;
-        if (!response.ok) {
-          warn(result.error || "Scan failed.");
-          return;
+        for (const provider of order) {
+          if (id !== token.current) return;
+          status("Reading with " + provider + "…");
+          let response, result;
+          try {
+            response = await fetch("/api/extract", {
+              method: "POST",
+              headers: {
+                "Content-Type": "image/jpeg",
+                "X-Timetable-Page": "1",
+                "X-Vision-Provider": provider,
+              },
+              body: blob,
+            });
+            result = await response.json();
+          } catch {
+            continue;
+          }
+          if (id !== token.current) return;
+          if (response.ok && result.rows?.length) {
+            doc = { ...doc, ...result };
+            break;
+          }
+          if (response.status >= 400 && response.status < 500) {
+            warn(result.error || "Scan failed.");
+            return;
+          }
         }
-        doc = { ...doc, ...result };
+      }
+      if (id !== token.current) return;
+      const sheet = /\.(csv|tsv|txt|xlsx)$/i.test(file.name);
+      if (!doc.rows?.length && !sheet) {
+        failedScan();
+        if (!doc.grid?.length && !(doc.pages > 1)) return;
       }
       fileRef.current = file;
       accept(doc, page);
-      if (!doc.rows.length)
-        warn(
-          "No weekly classes found. Try another reader or enter classes manually.",
-        );
+      if (!doc.rows.length && sheet)
+        warn("No weekly classes found. Check the spreadsheet headings.");
     } catch {
-      if (id === token.current)
-        warn(
-          "Couldn’t read this file. Try another reader or enter classes manually.",
-        );
+      if (id !== token.current) return;
+      if (file.size > 20000000) warn("Please use a file under 20 MB.");
+      else if (/\.(csv|tsv|txt|xlsx)$/i.test(file.name))
+        warn("Couldn’t read the spreadsheet.");
+      else failedScan();
     } finally {
       if (id === token.current) status("");
     }
@@ -1924,7 +1925,6 @@ export default function Page() {
     return (
       <Hero
         go={start}
-        sample={sample}
         saved={saved}
         resume={() => {
           preview(null);
@@ -1973,11 +1973,9 @@ export default function Page() {
                   onChange={(e) => setReader(e.target.value)}
                 >
                   {!reader && <option value="">Checking readers…</option>}
-                  {providers.map((p) => (
-                    <option key={p} value={p}>
-                      {p === "Gemini" ? "Google Gemini" : "Groq · Qwen 3.8 27B"}
-                    </option>
-                  ))}
+                  <option value="AI" disabled={!providers.length}>
+                    AI scan{providers.length ? "" : " (unavailable)"}
+                  </option>
                   <option value="Local">Local OCR</option>
                 </select>
               </Field>
@@ -2007,45 +2005,18 @@ export default function Page() {
                 ranges. Spreadsheets stay local.{" "}
                 {reader === "Local"
                   ? "Images and PDFs are read in this browser. "
-                  : "You’ll confirm before sharing a timetable page with the selected provider. "}
+                  : "You’ll confirm before AI scans the selected page. "}
                 Planning sends your reviewed schedule and rules to the
                 calculation service.
               </p>
               <div className="actions">
                 <button
                   className="secondary"
-                  onClick={sample}
-                  disabled={!!busy}
-                >
-                  Try a sample
-                </button>
-                <button
-                  className="plain"
                   disabled={!!busy}
                   onClick={() => start(2)}
                 >
                   Enter manually
                 </button>
-                <a href="/sample.csv" download>
-                  CSV template
-                </a>
-              </div>
-              <div className="examples">
-                <span>Test document recognition</span>
-                {["pdf", "png"].map((ext) => (
-                  <button
-                    key={ext}
-                    disabled={!!busy}
-                    className="plain"
-                    onClick={async () => {
-                      const name = "example." + ext;
-                      const blob = await (await fetch("/" + name)).blob();
-                      load(new File([blob], name, { type: blob.type }));
-                    }}
-                  >
-                    {ext === "pdf" ? "Sample PDF" : "Sample scan"}
-                  </button>
-                ))}
               </div>
             </>
           )}
@@ -2163,11 +2134,11 @@ export default function Page() {
           )}
           <div className="line bottom">
             <button
-              className="plain"
+              className="secondary"
               disabled={!!busy}
               onClick={() => go(step - 1)}
             >
-              Back
+              <ChevronLeft size={18} aria-hidden="true" /> Back
             </button>
             {step > 1 && step < 7 && (
               <button className="primary" disabled={!!busy} onClick={next}>

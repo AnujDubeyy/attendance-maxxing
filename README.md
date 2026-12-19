@@ -35,7 +35,7 @@ Copy `.env.example` into `.env.local` beside `package.json` or add the variables
 - `GEMINI_API_KEY` enables Google Gemini. The default model is `gemini-3.8-flash`. Set `GEMINI_MODEL` to override it.
 - `GROQ_API_KEY` enables `qwen/qwen3.8-27b` on Groq.
 
-The first configured option above becomes the default. Choose another reader before uploading to switch. Remote readers bypass local OCR and ask before sending a JPEG of the entire selected timetable page (up to 3 MB) to the chosen provider. There is no automatic cross-provider retry. Local OCR remains selectable. Spreadsheets and academic calendars use the local reader.
+AI scan uses Groq first when configured, then tries Gemini once if the first scan fails. With one key only that provider runs. The upload asks before sending the entire selected page as a JPEG (up to 3 MB). Local OCR remains selectable. Spreadsheets and academic calendars use the local reader.
 
 The app does not write scans to its database or filesystem. The browser saves one plan locally after calculation. The planning endpoint receives the reviewed schedule and rules. The vision route has a per-instance request limit. Configure provider quotas and deployment-level rate limits before making a paid key available on a public deployment.
 

@@ -70,7 +70,16 @@ export async function POST(req) {
         process.env.GEMINI_MODEL || "gemini-3.8-flash",
       ),
     );
-  } catch {
+  } catch (error) {
+    console.warn(
+      "Timetable extraction failed",
+      provider,
+      Number.isInteger(error?.status)
+        ? "HTTP " + error.status
+        : error?.name === "TimeoutError"
+          ? "timeout"
+          : "invalid or incomplete response",
+    );
     return json(
       {
         error:
