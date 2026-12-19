@@ -32,5 +32,3 @@ npm run build
 Check the selected PDF page and compare **Check original document** with **See extracted text**. If a PDF has selectable text but no class rows are detected, the reader retries with OCR. Merged cells, unusual abbreviations and blurry photos can still cause errors. For CSV imports, follow the sample headers, use 24-hour times and leave batch and minor blank for common classes.
 
 Confirm classes, holidays, event credits and attendance rules with your college before relying on a projection.
-
-See [framework setup](FRAMEWORK.md) for the original vinext starter documentation.
