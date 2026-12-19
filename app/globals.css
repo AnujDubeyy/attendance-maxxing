@@ -1036,15 +1036,98 @@ aside > p {
 .inspect td button.excluded {
   background: #e8ede6;
 }
-.slot-row {
+.pick-title,
+.choice-log {
   display: flex;
-  gap: 0.5rem;
-  justify-content: space-between;
   flex-wrap: wrap;
-  padding: 0.6rem 0;
-  border-top: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
+  align-items: center;
+  gap: 0.6rem;
 }
-.slots button {
-  margin-top: 0.8rem;
+.pick-title {
+  justify-content: space-between;
+}
+.pick-title span {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.choice-log {
+  background: #e6dcff;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  margin: 0.6rem 0;
+  font-size: 0.85rem;
+}
+.choice-log span {
+  flex: 1 1 150px;
+}
+.group-filters {
+  margin: 1rem 0;
+}
+.group-filters summary {
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 0.7rem;
+}
+.inspect .alternatives,
+.inspect .picked {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 3px;
+  min-width: 120px;
+}
+.inspect .alternatives {
+  padding: 4px;
+  background: #e6dcff;
+  border-radius: 10px;
+}
+.inspect .alternatives button,
+.inspect .picked button {
+  flex: 1;
+  height: auto;
+  min-width: 0;
+  font-weight: 600;
+}
+.inspect .alternatives button:not(.dismiss) {
+  background: white;
+}
+.inspect .alternatives button.flag {
+  background: #ffeddb;
+}
+.inspect .alternatives button:not(.dismiss):hover {
+  background: var(--lime, #bcff42);
+}
+.inspect td button small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.7rem;
+  margin-top: 0.15rem;
+}
+.inspect .picked {
+  position: relative;
+}
+.inspect .picked button:first-child {
+  padding-right: 1.55rem;
+}
+.inspect td button.dismiss {
+  background: transparent;
+  font-size: 0.75rem;
+  min-height: 26px;
+  padding: 0;
+  flex: none;
+}
+.inspect .picked .dismiss {
+  position: absolute;
+  right: 1px;
+  top: 2px;
+  width: 25px;
+  font-size: 1.1rem;
+}
+.slot-label {
+  display: block;
+  margin: 0 auto;
+  width: 65px;
+  height: 35px;
+  background-repeat: no-repeat;
+  border-radius: 4px;
 }

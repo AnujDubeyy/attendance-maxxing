@@ -22,8 +22,7 @@ import {
   groups,
   plan,
 } from "../lib/plan.mjs";
-import Slots from "./slots";
-import { isSlotChart } from "../lib/extraction/slots.mjs";
+import { hidden, reviewGrid } from "../lib/choices.mjs";
 import Review from "./review";
 import { types } from "../lib/extraction/subjects.mjs";
 import india from "../lib/india.json";
@@ -64,6 +63,7 @@ const active = (s) =>
   s.rows.filter(
     (r) =>
       r.enabled &&
+      !hidden(r, s.choices) &&
       !r.skip &&
       (!r.division || r.division === s.division || s.division === "*") &&
       (!r.batch || r.batch === s.batch || s.batch === "*") &&
@@ -77,7 +77,14 @@ const kinds = {
   absent: "Event · lectures missed",
 };
 const subjectKey = (r) =>
-  JSON.stringify([r.name, r.type, r.batch, r.minor, r.division || ""]);
+  JSON.stringify([
+    r.name,
+    r.type,
+    r.batch,
+    r.minor,
+    r.division || "",
+    r.region ? r.cellId : "",
+  ]);
 const steps = [
   "Documents",
   "Subjects",
@@ -571,7 +578,9 @@ function Edit({ row, save, close, remove }) {
   );
 }
 function Subjects({ s, update, edit, children }) {
-  const entries = uniq(s.rows.map(subjectKey)),
+  const entries = uniq(
+      s.rows.filter((r) => !hidden(r, s.choices)).map(subjectKey),
+    ),
     divisions = uniq(s.rows.map((r) => r.division)),
     batches = uniq(s.rows.map((r) => r.batch)),
     minors = uniq(s.rows.map((r) => r.minor));
@@ -581,150 +590,138 @@ function Subjects({ s, update, edit, children }) {
     });
   return (
     <>
-      <div className="pair">
-        {divisions.length > 0 && (
-          <Field label="Which division are you in?">
-            <Select
-              options={{
-                "?": "Select your division",
-                ...Object.fromEntries(divisions.map((d) => [d, d])),
-                "*": "Choose per class",
-              }}
-              value={s.division}
-              onChange={(division) => update({ division })}
-            />
-          </Field>
-        )}
-        {batches.length > 0 && (
-          <Field label="Which batch are you in?">
-            <Select
-              options={{
-                ...(s.batch === "?" ? { "?": "Select your batch" } : {}),
-                "": "Common classes only",
-                ...Object.fromEntries(batches.map((b) => [b, b])),
-                "*": "Choose per class",
-              }}
-              value={s.batch}
-              onChange={(batch) => update({ batch })}
-            />
-          </Field>
-        )}
-        {minors.length > 0 && (
-          <Field label="Which minor do you take?">
-            <Select
-              options={{
-                ...(s.minor === "?" ? { "?": "Select your minor" } : {}),
-                "": "No minor",
-                ...Object.fromEntries(minors.map((b) => [b, b])),
-                "*": "Choose per class",
-              }}
-              value={s.minor}
-              onChange={(minor) => update({ minor })}
-            />
-          </Field>
-        )}
-      </div>
-      {s.batch === "?" || s.minor === "?" || s.division === "?" ? (
-        <p className="hint">
-          Choose your groups to see the classes that apply to you.
-        </p>
-      ) : (
-        <>
-          {children}
-          {["Subjects & labs", "Projects & activities"].map((title, i) => {
-            const list = entries.filter(
-              (name) =>
-                s.rows.some(
-                  (r) =>
-                    subjectKey(r) === name &&
-                    (!r.division ||
-                      r.division === s.division ||
-                      s.division === "*") &&
-                    (!r.batch || r.batch === s.batch || s.batch === "*") &&
-                    (!r.minor || r.minor === s.minor || s.minor === "*"),
-                ) &&
-                ["Project", "Activity"].includes(
-                  s.rows.find((r) => subjectKey(r) === name).type,
-                ) === !!i,
-            );
-            return list.length ? (
-              <section key={i} className="block">
-                <h3>{title}</h3>
-                {i === 1 && (
-                  <p className="hint">
-                    Include mini projects? Choose Count for attendance, Required
-                    for compulsory sessions, or Optional to free the slot. Add
-                    individual review days under Dates.
-                  </p>
-                )}
-                {list.map((name) => {
-                  const r = s.rows.find((r) => subjectKey(r) === name),
-                    rs = s.rows.filter((t) => subjectKey(t) === name),
-                    match = rs.some(
-                      (t) =>
-                        (!t.division ||
-                          t.division === s.division ||
-                          s.division === "*") &&
-                        (!t.batch || t.batch === s.batch || s.batch === "*") &&
-                        (!t.minor || t.minor === s.minor || s.minor === "*"),
-                    );
-                  return (
-                    <div className="item" key={name}>
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          checked={r.enabled}
-                          onChange={(e) =>
-                            change(name, { enabled: e.target.checked })
-                          }
-                        />
-                        <span>
-                          {r.name}
-                          <small>
-                            {uniq([
-                              r.name
-                                .toLowerCase()
-                                .includes(r.type.toLowerCase())
-                                ? ""
-                                : r.type,
-                              ...rs.map((t) => t.code),
-                              r.division && "Div " + r.division,
-                              ...rs.map((t) => t.batch),
-                              ...rs.map((t) =>
-                                t.minor === t.name ? "" : t.minor,
-                              ),
-                            ]).join(" · ")}
-                            {!match ? " · Outside your selection" : ""}
-                          </small>
-                        </span>
-                      </label>
-                      <Select
-                        label={"Attendance for " + r.name}
-                        value={r.policy}
-                        onChange={(policy) => change(name, { policy })}
-                        options={{
-                          count: "Count",
-                          must: "Required",
-                          ignore: "Optional",
-                        }}
-                      />
-                      <button
-                        className="icon"
-                        title={
-                          "Edit " + r.name + " or rename matching sessions"
-                        }
-                        onClick={() => edit(r)}
-                      >
-                        <Pencil size={17} />
-                      </button>
-                    </div>
-                  );
-                })}
-              </section>
-            ) : null;
-          })}
-        </>
+      {children}
+      {divisions.length + batches.length + minors.length > 0 && (
+        <details className="group-filters">
+          <summary>Filter by division, batch or minor</summary>
+          <div className="pair">
+            {divisions.length > 0 && (
+              <Field label="Which division are you in?">
+                <Select
+                  options={{
+                    ...Object.fromEntries(divisions.map((d) => [d, d])),
+                    "*": "Show all",
+                  }}
+                  value={s.division}
+                  onChange={(division) => update({ division })}
+                />
+              </Field>
+            )}
+            {batches.length > 0 && (
+              <Field label="Which batch are you in?">
+                <Select
+                  options={{
+                    "": "Common classes only",
+                    ...Object.fromEntries(batches.map((b) => [b, b])),
+                    "*": "Show all",
+                  }}
+                  value={s.batch}
+                  onChange={(batch) => update({ batch })}
+                />
+              </Field>
+            )}
+            {minors.length > 0 && (
+              <Field label="Which minor do you take?">
+                <Select
+                  options={{
+                    "": "No minor",
+                    ...Object.fromEntries(minors.map((b) => [b, b])),
+                    "*": "Show all",
+                  }}
+                  value={s.minor}
+                  onChange={(minor) => update({ minor })}
+                />
+              </Field>
+            )}
+          </div>
+        </details>
       )}
+      {["Subjects & labs", "Projects & activities"].map((title, i) => {
+        const list = entries.filter(
+          (name) =>
+            s.rows.some(
+              (r) =>
+                subjectKey(r) === name &&
+                (!r.division ||
+                  r.division === s.division ||
+                  s.division === "*") &&
+                (!r.batch || r.batch === s.batch || s.batch === "*") &&
+                (!r.minor || r.minor === s.minor || s.minor === "*"),
+            ) &&
+            ["Project", "Activity"].includes(
+              s.rows.find((r) => subjectKey(r) === name).type,
+            ) === !!i,
+        );
+        return list.length ? (
+          <section key={i} className="block">
+            <h3>{title}</h3>
+            {i === 1 && (
+              <p className="hint">
+                Include mini projects? Choose Count for attendance, Required for
+                compulsory sessions, or Optional to free the slot. Add
+                individual review days under Dates.
+              </p>
+            )}
+            {list.map((name) => {
+              const r = s.rows.find((r) => subjectKey(r) === name),
+                rs = s.rows.filter((t) => subjectKey(t) === name),
+                match = rs.some(
+                  (t) =>
+                    (!t.division ||
+                      t.division === s.division ||
+                      s.division === "*") &&
+                    (!t.batch || t.batch === s.batch || s.batch === "*") &&
+                    (!t.minor || t.minor === s.minor || s.minor === "*"),
+                );
+              return (
+                <div className="item" key={name}>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={r.enabled}
+                      onChange={(e) =>
+                        change(name, { enabled: e.target.checked })
+                      }
+                    />
+                    <span>
+                      {r.name}
+                      <small>
+                        {uniq([
+                          r.name.toLowerCase().includes(r.type.toLowerCase())
+                            ? ""
+                            : r.type,
+                          ...rs.map((t) => t.code),
+                          r.division && "Div " + r.division,
+                          ...rs.map((t) => t.batch),
+                          ...rs.map((t) => (t.minor === t.name ? "" : t.minor)),
+                        ]).join(" · ")}
+                        {!match ? " · Outside your selection" : ""}
+                      </small>
+                    </span>
+                  </label>
+                  <Select
+                    label={"Attendance for " + r.name}
+                    value={r.policy}
+                    onChange={(policy) => change(name, { policy })}
+                    options={{
+                      count: "Count",
+                      must: "Required",
+                      ignore: "Optional",
+                    }}
+                  />
+                  <button
+                    className="icon"
+                    title={"Edit " + r.name + " or rename matching sessions"}
+                    onClick={() => edit(r)}
+                  >
+                    <Pencil size={17} />
+                  </button>
+                </div>
+              );
+            })}
+          </section>
+        ) : null;
+      })}
       {s.rows.some((r) => r.skip) && (
         <div className="block">
           <h3>Excluded sessions</h3>
@@ -1552,9 +1549,15 @@ export default function Page() {
       ...prev,
       ...patch,
       ...(prev.imported &&
-      ["rows", "resolutions", "division", "batch", "minor", "sat"].some(
-        (k) => k in patch,
-      )
+      [
+        "choices",
+        "rows",
+        "resolutions",
+        "division",
+        "batch",
+        "minor",
+        "sat",
+      ].some((k) => k in patch)
         ? { reviewed: false }
         : {}),
     }));
@@ -1614,8 +1617,9 @@ export default function Page() {
       set({
         ...fresh(seed),
         rows,
-        batch: "A2",
-        minor: "Security",
+        batch: "*",
+        minor: "*",
+        division: "*",
         source: "Sample timetable",
         sat: "24",
         events: [
@@ -1636,21 +1640,18 @@ export default function Page() {
       status("");
     }
   }
-  function accept(doc, page, regular = false) {
+  function accept(doc, page) {
     if (doc.rows.length > 250) throw Error("Choose a smaller timetable.");
-    const slotMode =
-      !regular && doc.method !== "Gemini" && isSlotChart(doc.text || "");
-    const rows = slotMode ? [] : doc.rows;
+    const rows = doc.rows;
     preview({ ...doc, page });
     set({
       ...fresh(today()),
       imported: true,
-      slotMode,
       source: fileRef.current.name,
       rows,
-      division: rows.some((r) => r.division) ? "?" : "",
-      batch: rows.some((r) => r.batch) ? "?" : "",
-      minor: rows.some((r) => r.minor) ? "?" : "",
+      division: "*",
+      batch: "*",
+      minor: "*",
     });
     go(2);
   }
@@ -1701,9 +1702,9 @@ export default function Page() {
       if (id !== token.current) return;
       fileRef.current = file;
       accept(doc, page);
-      if (!doc.rows.length && !isSlotChart(doc.text || ""))
+      if (!doc.rows.length)
         warn(
-          "No weekly classes found. Try a clearer crop with day and time headings, choose a slot chart or add a class.",
+          "No weekly classes found. Try a clearer crop with day and time headings or add a class.",
         );
     } catch {
       if (id !== token.current) return;
@@ -1722,17 +1723,21 @@ export default function Page() {
     preview(null);
     go(n);
   }
-  const unresolved = s.slotMode
-    ? []
-    : source?.grid?.filter(
-        (c) =>
-          ["class", "unknown"].includes(c.status) &&
-          !s.resolutions?.[c.id] &&
-          !s.rows.some((r) => r.cellId === c.id),
-      ) || [];
+  const grid = reviewGrid(source, s.rows, active(s), s.resolutions);
+  const unresolved =
+    source?.grid?.filter(
+      (c) =>
+        ["class", "unknown"].includes(c.status) &&
+        !s.resolutions?.[c.id] &&
+        !s.rows.some((r) => r.cellId === c.id),
+    ) || [];
   function next() {
     if (step === 2 && [s.batch, s.minor, s.division].includes("?")) {
       warn("Select your groups to see your timetable.");
+      return;
+    }
+    if (step === 2 && grid.cells.some((c) => c.sessions.length > 1)) {
+      warn("Pick the class you attend in each split cell, or skip that slot.");
       return;
     }
     if (step === 2 && unresolved.length) {
@@ -1904,12 +1909,13 @@ export default function Page() {
                   </select>
                 </Field>
               )}
-              {s.slotMode && <Slots s={s} update={update} />}
+
               <Subjects {...{ s, update, edit }}>
-                {source && !s.slotMode && (
+                {grid.cells.length > 0 && (
                   <Review
-                    doc={source}
-                    key={source.page + source.method}
+                    doc={grid}
+                    preview={source?.preview}
+                    key={s.source + source?.page}
                     s={s}
                     update={update}
                     edit={edit}
@@ -1932,38 +1938,6 @@ export default function Page() {
                     Rescan with Gemini
                   </button>
                 )}
-                <button
-                  className="plain"
-                  disabled={!!busy}
-                  onClick={() => {
-                    if (
-                      s.rows.length &&
-                      !window.confirm(
-                        "Switch formats and reset your class selections?",
-                      )
-                    )
-                      return;
-                    if (s.slotMode && source) {
-                      accept(
-                        { ...source, method: source.method },
-                        source.page,
-                        true,
-                      );
-                    } else
-                      update({
-                        ...fresh(today()),
-                        source: s.source,
-                        imported: true,
-                        slotMode: !s.slotMode,
-                      });
-                  }}
-                >
-                  {s.slotMode
-                    ? source
-                      ? "Use regular timetable"
-                      : "Enter manually"
-                    : "Use A1 / L1 slot chart"}
-                </button>
               </div>
             </>
           )}
@@ -2075,12 +2049,12 @@ export default function Page() {
                             : t,
                       )
                     : [...s.rows, r],
-                  ...(r.division && !s.division ? { division: "?" } : {}),
+                  ...(r.division && !s.division ? { division: "*" } : {}),
                   ...(r.cellId
                     ? { resolutions: { ...s.resolutions, [r.cellId]: null } }
                     : {}),
-                  ...(r.batch && !s.batch ? { batch: r.batch } : {}),
-                  ...(r.minor && !s.minor ? { minor: r.minor } : {}),
+                  ...(r.batch && !s.batch ? { batch: "*" } : {}),
+                  ...(r.minor && !s.minor ? { minor: "*" } : {}),
                 });
                 open(null);
               }}

@@ -1,20 +1,41 @@
 "use client";
 import { useState } from "react";
+import { choose, label } from "../lib/choices.mjs";
 import { days } from "../lib/plan.mjs";
-export default function Review({ doc, s, update, edit, addCell, rows }) {
+function Option({ r, preview }) {
+  if (!r.region || !preview) return label(r);
+  // Keep the original lettering inside its button when tiny glyphs blur.
+  const [x, y, w, h] = r.region;
+  return (
+    <span
+      className="slot-label"
+      style={{
+        backgroundImage: "var(--sheet)",
+        backgroundPosition:
+          (100 * x) / (1 - w) + "% " + (100 * y) / (1 - h) + "%",
+        backgroundSize: 100 / w + "% " + 100 / h + "%",
+        aspectRatio: w + "/" + h,
+      }}
+    />
+  );
+}
+export default function Review({
+  preview,
+  doc,
+  s,
+  update,
+  edit,
+  addCell,
+  rows,
+}) {
   const [focus, select] = useState("");
-  const cells = (doc.grid || []).map((c) => {
-    const sessions = rows.filter((r) => r.cellId === c.id);
-    const status = sessions.length
-      ? "class"
-      : s.resolutions[c.id] ||
-        (c.status === "class"
-          ? s.rows.some((r) => r.cellId === c.id)
-            ? "excluded"
-            : "unknown"
-          : c.status);
-    return { ...c, sessions, status };
-  });
+  const { cells } = doc;
+  const choices = s.choices || [];
+  const split = cells.filter((c) => c.sessions.length > 1);
+  function pick(keep, others) {
+    update({ choices: [...choices, choose(keep, others)] });
+    select("");
+  }
   if (!cells.length) return null;
   const current = cells.find((c) => c.id === focus);
   const missing = cells.filter((c) => c.status === "unknown");
@@ -23,12 +44,67 @@ export default function Review({ doc, s, update, edit, addCell, rows }) {
     select(missing.find((c) => c.id !== focus)?.id || "");
   }
   return (
-    <section className="inspect block">
-      <strong>Your timetable · {rows.length} sessions</strong>
+    <section
+      className="inspect block"
+      style={
+        preview && rows.some((r) => r.region)
+          ? { "--sheet": "url(" + preview + ")" }
+          : undefined
+      }
+    >
+      <div className="pick-title">
+        <strong>Your timetable</strong>
+        <span>
+          {split.length
+            ? split.length + " to choose"
+            : rows.length + " sessions"}
+        </span>
+      </div>
       <p className="hint">
-        Select a class to edit it. Check the orange cells before confirming your
-        week.
+        {split.length
+          ? "Tap the class you attend. Matching alternatives disappear across your week. Skip a slot if neither is yours."
+          : "Tap a class to edit it. Use × to hide matching classes for the week."}{" "}
+        Check orange cells.
       </p>
+      {rows.some((r) => r.region) && (
+        <p className="hint">
+          Check the highlighted codes and times. Tap a chosen class to correct
+          its label.
+        </p>
+      )}
+      {choices.length > 0 && (
+        <div className="choice-log" role="status">
+          <span>Hidden this week · {choices.at(-1).removed}</span>
+          <button
+            className="plain"
+            onClick={() => update({ choices: choices.slice(0, -1) })}
+          >
+            Undo
+          </button>
+          {choices.length > 1 && (
+            <button className="plain" onClick={() => update({ choices: [] })}>
+              Reset choices
+            </button>
+          )}
+        </div>
+      )}
+      {split.length > 1 && rows.some((r) => r.slotCode) && (
+        <button
+          className="plain"
+          onClick={() => {
+            const rest = split.flatMap((c) => c.sessions);
+            const action = choose(null, rest);
+            update({
+              choices: [
+                ...choices,
+                { ...action, removed: split.length + " remaining split slots" },
+              ],
+            });
+          }}
+        >
+          Skip remaining split slots
+        </button>
+      )}
       {missing.length > 0 && (
         <button className="plain" onClick={() => select(missing[0].id)}>
           Resolve {missing.length} unknown{" "}
@@ -57,31 +133,81 @@ export default function Review({ doc, s, update, edit, addCell, rows }) {
                   const c = cells.find(
                     (x) => x.day === day && x.start === slot.start,
                   );
-                  if (!c) return null;
-                  const text = c.sessions.length
-                    ? c.sessions
-                        .map((r) => [r.name, r.batch].filter(Boolean).join(" "))
-                        .join(" / ")
-                    : {
-                        unknown: "?",
-                        excluded: "—",
-                        break: "Break",
-                        free: "Free",
-                      }[c.status];
+                  if (!c)
+                    return cells.some(
+                      (x) =>
+                        x.day === day &&
+                        x.span > 1 &&
+                        x.start < slot.start &&
+                        x.end > slot.start,
+                    ) ? null : (
+                      <td key={day} />
+                    );
+                  const multiple = c.sessions.length > 1;
+                  if (c.sessions.length)
+                    return (
+                      <td key={day} rowSpan={c.span}>
+                        <div className={multiple ? "alternatives" : "picked"}>
+                          {c.sessions.map((r, i) => (
+                            <button
+                              key={i}
+                              className={r.review ? "flag" : "class"}
+                              aria-label={
+                                (multiple ? "Keep " : "Edit ") +
+                                label(r) +
+                                " " +
+                                days[day] +
+                                " " +
+                                r.start
+                              }
+                              onClick={() =>
+                                multiple ? pick(r, c.sessions) : edit(r)
+                              }
+                            >
+                              <Option r={r} preview={preview} />
+                              {r.region && !multiple && <span>{label(r)}</span>}
+                              <small>
+                                {r.type}
+                                {r.start !== slot.start ||
+                                r.end !== slot.end ||
+                                r.slotCode
+                                  ? " · " + r.start + "–" + r.end
+                                  : ""}
+                              </small>
+                            </button>
+                          ))}
+                          <button
+                            className="dismiss"
+                            aria-label={
+                              (multiple
+                                ? "Skip slot "
+                                : "Hide " +
+                                  label(c.sessions[0]) +
+                                  " for the week ") +
+                              days[day] +
+                              " " +
+                              c.start
+                            }
+                            onClick={() => pick(null, c.sessions)}
+                          >
+                            {multiple ? "Skip" : "×"}
+                          </button>
+                        </div>
+                      </td>
+                    );
+                  const text = {
+                    unknown: "?",
+                    excluded: "—",
+                    break: "Break",
+                    free: "Free",
+                  }[c.status];
                   return (
                     <td key={day} rowSpan={c.span}>
                       <button
-                        className={
-                          c.sessions.some((r) => r.review) ? "flag" : c.status
-                        }
+                        className={c.status}
                         aria-label={days[day] + " " + c.start + " " + text}
                         aria-pressed={focus === c.id}
-                        onClick={() => {
-                          if (c.sessions.length === 1) {
-                            select("");
-                            edit(c.sessions[0]);
-                          } else select(c.id === focus ? "" : c.id);
-                        }}
+                        onClick={() => select(c.id === focus ? "" : c.id)}
                       >
                         {text}
                       </button>

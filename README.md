@@ -24,7 +24,7 @@ The default commands use Next.js and Node route handlers. For Vercel, use the Ne
 ## Import and review
 
 1. Upload a clear image, a PDF, a CSV or an XLSX file up to 20 MB. For multi-page PDFs select the relevant page under **Check original document**. XLSX import reads the first worksheet. For a list of classes, follow the CSV template and use 24-hour times. Division and Code are optional extra columns.
-2. Choose your division, batch and minor where applicable. Select a class to edit it. Check orange cells and resolve each question mark by adding a class or choosing free or break. For the A1 / L1 chart, enter registered slot codes and subject names. Verify the template times against your college schedule before adding each subject.
+2. Tap the class you attend in a split cell to hide the alternative across the week. Undo restores a selection. Use the group filters for division, batch or minor. Check orange cells, especially codes and times read from small images. Resolve each question mark before planning.
 3. Select any applicable division, batch and minor. Check alternative subjects, project policies and attendance units. One merged two-hour block is one session, with one attendance unit by default. Edit this if the college counts it twice.
 4. Confirm the week, then set attendance targets, teaching dates and any prior attendance. Individual percentages can override the default targets. Confirm closures and events against the college calendar before using leave projections.
 
