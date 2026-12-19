@@ -1,18 +1,28 @@
-import { extractPage } from "../../../lib/extraction/vision.mjs";
+import { extractPage, extractGroq } from "../../../lib/extraction/vision.mjs";
 import { Buffer } from "node:buffer";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 const json = (body, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 export function GET() {
-  return json({ available: Boolean(process.env.GEMINI_API_KEY) });
+  const providers = [];
+  if (process.env.GEMINI_API_KEY) providers.push("Gemini");
+  if (process.env.GROQ_API_KEY) providers.push("Groq");
+  return json({ available: providers.length > 0, providers });
 }
 
 const limit = 3000000;
 // Per-instance backstop. Use provider quotas and edge rate limits for a public deployment.
 let requests = [];
 export async function POST(req) {
-  if (!process.env.GEMINI_API_KEY)
+  const provider = req.headers.get("x-vision-provider") ?? "Gemini";
+  if (!["Gemini", "Groq"].includes(provider))
+    return json({ error: "Unknown provider." }, 400);
+  if (
+    !(provider === "Gemini"
+      ? process.env.GEMINI_API_KEY
+      : process.env.GROQ_API_KEY)
+  )
     return json(
       { error: "Vision is not configured. Use local recognition." },
       503,
@@ -49,18 +59,22 @@ export async function POST(req) {
     if (requests.length >= 10)
       return json({ error: "Too many scans. Try again in one minute." }, 429);
     requests.push(now);
+    if (provider === "Groq")
+      return json(
+        await extractGroq(bytes.toString("base64"), process.env.GROQ_API_KEY),
+      );
     return json(
       await extractPage(
         bytes.toString("base64"),
         process.env.GEMINI_API_KEY,
-        process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+        process.env.GEMINI_MODEL || "gemini-3.8-flash",
       ),
     );
   } catch {
     return json(
       {
         error:
-          "Vision did not return a valid timetable. Your local results are still available.",
+          "Scan failed. Check the selected model, API key and quota or try a different reader.",
       },
       502,
     );

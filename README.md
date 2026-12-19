@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). Try the [sample timetable](public/example.pdf) or [CSV](public/sample.csv). The default reader uses local OCR and requires no API key.
+Open [localhost:5173](http://localhost:5173). Try the [sample timetable](public/example.pdf) or [CSV](public/sample.csv). Without keys the reader uses local OCR.
 
 ```bash
 npm test
@@ -23,16 +23,19 @@ The default commands use Next.js and Node route handlers. For Vercel, use the Ne
 
 ## Import and review
 
-1. Upload a clear image, a PDF, a CSV or an XLSX file up to 20 MB. For multi-page PDFs select the relevant page under **Check original document**. XLSX import reads the first worksheet. For a list of classes, follow the CSV template and use 24-hour times. Division and Code are optional extra columns.
+1. Upload a clear image, a PDF, a CSV or an XLSX file up to 20 MB. For multi-page PDFs select the relevant page under **Timetable page**. XLSX import reads the first worksheet. For a list of classes, follow the CSV template and use 24-hour times. Division and Code are optional extra columns.
 2. Tap the class you attend in a split cell to hide the alternative across the week. Undo restores a selection. Use the group filters for division, batch or minor. Check orange cells, especially codes and times read from small images. Resolve each question mark before planning.
 3. Select any applicable division, batch and minor. Check alternative subjects, project policies and attendance units. One merged two-hour block is one session, with one attendance unit by default. Edit this if the college counts it twice.
 4. Confirm the week, then set attendance targets, teaching dates and any prior attendance. Individual percentages can override the default targets. Confirm closures and events against the college calendar before using leave projections.
 
-## Optional Gemini rescan
+## Timetable vision providers
 
-Set `GEMINI_API_KEY` in an untracked `.env.local` file or the deployment's server environment. Restart the dev server or redeploy after changing the configuration. Override `GEMINI_MODEL` if needed. The default is `gemini-3.5-flash-lite`. Keep the key server-side.
+Copy `.env.example` into `.env.local` beside `package.json` or add the variables to the Vercel project environment. Restart the dev server or redeploy after changes. Keep keys server-side.
 
-When a key is present, **Rescan with Gemini** appears for images and PDF pages. Confirming sends a JPEG of the selected page, including any other visible information, to the server and then Google. Crop out unrelated or personal information first. The endpoint limits JPEGs to 3 MB. One click requests one model call. A failed or invalid response keeps the local review. A successful rescan replaces the draft.
+- `GEMINI_API_KEY` enables Google Gemini. The default model is `gemini-3.8-flash`. Set `GEMINI_MODEL` to override it.
+- `GROQ_API_KEY` enables `qwen/qwen3.8-27b` on Groq.
+
+The first configured option above becomes the default. Choose another reader before uploading to switch. Remote readers bypass local OCR and ask before sending a JPEG of the entire selected timetable page (up to 3 MB) to the chosen provider. There is no automatic cross-provider retry. Local OCR remains selectable. Spreadsheets and academic calendars use the local reader.
 
 The app does not write scans to its database or filesystem. The browser saves one plan locally after calculation. The planning endpoint receives the reviewed schedule and rules. The vision route has a per-instance request limit. Configure provider quotas and deployment-level rate limits before making a paid key available on a public deployment.
 

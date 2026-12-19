@@ -2,7 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spatial, readFile, entry, csv, recoverLayout } from "../lib/read.mjs";
 import { fromGrid } from "../lib/extraction/grid.mjs";
-import { validateVision, extractPage } from "../lib/extraction/vision.mjs";
+import {
+  validateVision,
+  extractPage,
+  extractGroq,
+} from "../lib/extraction/vision.mjs";
 import { POST as extract } from "../app/api/extract/route.js";
 import { POST as calculate } from "../app/api/plan/route.js";
 import { resolveSubjects } from "../lib/extraction/subjects.mjs";
@@ -287,5 +291,33 @@ test("Vision rejects partial provider output and does not expose upstream data",
       async () => new Response("private provider details", { status: 429 }),
     ),
     /^Error: Provider unavailable$/,
+  );
+});
+
+test("Groq sends a single image and validates its returned grid", async () => {
+  let calls = 0;
+  const result = await extractGroq("jpeg", "mock-key", async (url, args) => {
+    calls++;
+    assert.equal(new URL(url).hostname, "api.groq.com");
+    assert.equal(args.headers.Authorization, "Bearer mock-key");
+    const body = JSON.parse(args.body);
+    assert.equal(body.model, "qwen/qwen3.8-27b");
+    assert.equal(
+      body.messages[0].content[1].image_url.url,
+      "data:image/jpeg;base64,jpeg",
+    );
+    return Response.json({
+      choices: [
+        { finish_reason: "stop", message: { content: JSON.stringify(doc) } },
+      ],
+    });
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.method, "Groq");
+  assert.equal(result.rows[0].end, "11:00");
+  await assert.rejects(
+    extractGroq("jpeg", "mock-key", async () =>
+      Response.json({ choices: [{ finish_reason: "length" }] }),
+    ),
   );
 });

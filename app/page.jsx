@@ -1518,7 +1518,8 @@ export default function Page() {
     [result, show] = useState(null),
     [error, warn] = useState(""),
     [source, preview] = useState(null),
-    [vision, setVision] = useState(false),
+    [providers, setProviders] = useState([]),
+    [reader, setReader] = useState(""),
     [editor, open] = useState(null),
     [saved, save] = useState(null);
   const fileRef = useRef(),
@@ -1526,8 +1527,11 @@ export default function Page() {
   useEffect(() => {
     fetch("/api/extract")
       .then((r) => r.json())
-      .then((data) => setVision(data.available === true))
-      .catch(() => {});
+      .then(({ providers = [] }) => {
+        setProviders(providers);
+        setReader(providers[0] || "Local");
+      })
+      .catch(() => setReader("Local"));
     const frame = requestAnimationFrame(() => {
       try {
         save(JSON.parse(localStorage.getItem(key)));
@@ -1655,62 +1659,69 @@ export default function Page() {
     });
     go(2);
   }
-  async function scan() {
-    if (busy || !source?.preview) return;
-    if (
-      !window.confirm(
-        "Send this page to Google Gemini for recognition? If it succeeds, your edits on this page will be replaced.",
-      )
-    )
-      return;
-    const id = ++token.current;
-    status("Checking the page with Gemini…");
-    warn("");
-    try {
-      const blob = await (await fetch(source.preview)).blob();
-      const response = await fetch("/api/extract", {
-        method: "POST",
-        headers: { "Content-Type": "image/jpeg", "X-Timetable-Page": "1" },
-        body: blob,
-      });
-      const doc = await response.json();
-      if (id !== token.current) return;
-      if (!response.ok) throw Error(doc.error || "Scan failed.");
-      accept(
-        { ...doc, preview: source.preview, pages: source.pages },
-        source.page,
-      );
-    } catch (e) {
-      if (id === token.current) warn(e.message);
-    } finally {
-      if (id === token.current) status("");
-    }
-  }
   async function load(file, page = 1) {
-    if (!file || busy) return;
+    if (!file || busy || !reader) return;
+    const remote =
+      reader !== "Local" && !/\.(csv|tsv|txt|xlsx)$/i.test(file.name);
     const id = ++token.current;
     status("Reading timetable…");
     warn("");
     try {
-      const doc = await readFile(
+      let doc = await readFile(
         file,
         (v) => {
           if (id === token.current) status(v);
         },
         page,
+        remote,
       );
       if (id !== token.current) return;
+      if (remote) {
+        if (doc.pages > 1 && !source?.pages) {
+          fileRef.current = file;
+          accept({ ...doc, page: null }, null);
+          return;
+        }
+        if (
+          !window.confirm(
+            "Send page " +
+              page +
+              " to " +
+              (reader === "Gemini" ? "Google Gemini" : "Groq (Qwen)") +
+              " for timetable extraction? The whole page will be shared.",
+          )
+        )
+          return;
+        status("Reading with " + reader + "…");
+        const blob = await (await fetch(doc.preview)).blob();
+        const response = await fetch("/api/extract", {
+          method: "POST",
+          headers: {
+            "Content-Type": "image/jpeg",
+            "X-Timetable-Page": "1",
+            "X-Vision-Provider": reader,
+          },
+          body: blob,
+        });
+        const result = await response.json();
+        if (id !== token.current) return;
+        if (!response.ok) {
+          warn(result.error || "Scan failed.");
+          return;
+        }
+        doc = { ...doc, ...result };
+      }
       fileRef.current = file;
       accept(doc, page);
       if (!doc.rows.length)
         warn(
-          "No weekly classes found. Try a clearer crop with day and time headings or add a class.",
+          "No weekly classes found. Try another reader or enter classes manually.",
         );
     } catch {
-      if (id !== token.current) return;
-      warn(
-        "Couldn’t read this file. Try a clear image, a single-page PDF or the CSV template. You can also enter classes manually.",
-      );
+      if (id === token.current)
+        warn(
+          "Couldn’t read this file. Try another reader or enter classes manually.",
+        );
     } finally {
       if (id === token.current) status("");
     }
@@ -1825,6 +1836,21 @@ export default function Page() {
           </div>
           {step === 1 && (
             <>
+              <Field label="Timetable reader">
+                <select
+                  disabled={!!busy || !reader}
+                  value={reader}
+                  onChange={(e) => setReader(e.target.value)}
+                >
+                  {!reader && <option value="">Checking readers…</option>}
+                  {providers.map((p) => (
+                    <option key={p} value={p}>
+                      {p === "Gemini" ? "Google Gemini" : "Groq · Qwen 3.8 27B"}
+                    </option>
+                  ))}
+                  <option value="Local">Local OCR</option>
+                </select>
+              </Field>
               <label
                 className="upload"
                 onDragOver={(e) => e.preventDefault()}
@@ -1837,7 +1863,7 @@ export default function Page() {
                 <b>Choose a file or drop it here</b>
                 <span>PDF, JPG, PNG, WebP, CSV or XLSX · up to 20 MB</span>
                 <input
-                  disabled={!!busy}
+                  disabled={!!busy || !reader}
                   type="file"
                   accept=".pdf,.csv,.xlsx,.tsv,image/*"
                   onChange={(e) => {
@@ -1848,9 +1874,10 @@ export default function Page() {
               </label>
               <p className="hint">
                 Use a clear English timetable with weekday names and time
-                ranges. Documents are read in this browser.{" "}
-                {vision &&
-                  "You can also send one page to Gemini after upload. "}
+                ranges. Spreadsheets stay local.{" "}
+                {reader === "Local"
+                  ? "Images and PDFs are read in this browser. "
+                  : "You’ll confirm before sharing a timetable page with the selected provider. "}
                 Planning sends your reviewed schedule and rules to the
                 calculation service.
               </p>
@@ -1898,9 +1925,14 @@ export default function Page() {
                 <Field label="Timetable page">
                   <select
                     disabled={!!busy}
-                    value={source.page}
+                    value={source.page ?? ""}
                     onChange={(e) => load(fileRef.current, +e.target.value)}
                   >
+                    {source.page === null && (
+                      <option value="" disabled>
+                        Choose a page to scan
+                      </option>
+                    )}
                     {Array.from({ length: source.pages }, (_, i) => (
                       <option key={i} value={i + 1}>
                         Page {i + 1}
@@ -1932,13 +1964,6 @@ export default function Page() {
                   />
                 )}
               </Subjects>
-              <div className="actions">
-                {source?.preview && vision && source.method !== "Gemini" && (
-                  <button disabled={!!busy} className="plain" onClick={scan}>
-                    Rescan with Gemini
-                  </button>
-                )}
-              </div>
             </>
           )}
           {step === 3 && <Week {...{ s, update, edit }} />}
