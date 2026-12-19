@@ -24,7 +24,7 @@ import {
 } from "../lib/plan.mjs";
 import { hidden, reviewGrid } from "../lib/choices.mjs";
 import Review from "./review";
-import Manual, { conflict } from "./manual";
+import Manual, { conflict, weekDays, breakRows } from "./manual";
 import { types } from "../lib/extraction/subjects.mjs";
 import india from "../lib/india.json";
 
@@ -64,6 +64,7 @@ const active = (s) =>
   s.rows.filter(
     (r) =>
       r.enabled &&
+      (!s.manual || weekDays(s).includes(r.day)) &&
       !hidden(r, s.choices) &&
       !r.skip &&
       (!r.division || r.division === s.division || s.division === "*") &&
@@ -415,21 +416,46 @@ function Options({ label, value, values, set }) {
   );
 }
 const sortedRows = (rr) => rr.slice().sort(order);
-function Edit({ row, save, close, remove, manualRows }) {
+function Edit({
+  row,
+  save,
+  close,
+  remove,
+  manual,
+  period,
+  startBreak,
+  saveBreak,
+}) {
   const [r, set] = useState(row),
     dialog = useRef(null),
     [rename, apply] = useState(true);
   useEffect(() => {
     dialog.current.showModal();
   }, []);
-  const collision = manualRows && !r.skip && conflict(manualRows, r, row);
+  const [rest, setRest] = useState(!!startBreak);
+  const [repeat, setRepeat] = useState(
+    period?.days || [0, 1, 2, 3, 4, ...(row.day >= 5 ? [row.day] : [])],
+  );
+  const checkDays = rest ? repeat : [r.day];
+  const occupied = manual ? [...manual.rows, ...breakRows(manual, period)] : [];
+  const collision =
+    manual &&
+    !r.skip &&
+    checkDays
+      .map((day) => conflict(occupied, { ...r, day }, row))
+      .find(Boolean);
   const patch = (prop, v) => set({ ...r, [prop]: v });
   return (
     <dialog ref={dialog} onCancel={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (collision) return;
+          if (collision || r.end <= r.start) return;
+          if (rest) {
+            if (repeat.length)
+              saveBreak({ days: repeat, start: r.start, end: r.end });
+            return;
+          }
           save(
             {
               ...r,
@@ -444,7 +470,10 @@ function Edit({ row, save, close, remove, manualRows }) {
         }}
       >
         <div className="line">
-          <h3>{remove ? "Edit class" : "Add class"}</h3>
+          <h3>
+            {remove ? "Edit " : "Add "}
+            {rest ? "break" : "class"}
+          </h3>
           <button
             type="button"
             className="icon"
@@ -454,53 +483,111 @@ function Edit({ row, save, close, remove, manualRows }) {
             <X />
           </button>
         </div>
-        <Field label="Subject or activity">
-          <input
-            required
-            value={r.name}
-            maxLength="100"
-            onChange={(e) => patch("name", e.target.value)}
-          />
-        </Field>
-        {row.suggestions?.length > 0 && (
-          <div className="actions">
-            {row.suggestions.map((n) => (
-              <button
-                key={n}
-                type="button"
-                className="plain"
-                onClick={() => patch("name", n)}
-              >
-                Use {n}
-              </button>
-            ))}
+        {manual && !remove && !startBreak && (
+          <div className="week-tools" role="group" aria-label="Entry kind">
+            <button
+              type="button"
+              aria-pressed={!rest}
+              onClick={() => setRest(false)}
+            >
+              Class
+            </button>
+            <button
+              type="button"
+              aria-pressed={rest}
+              onClick={() => setRest(true)}
+            >
+              Break
+            </button>
           </div>
         )}
-        {remove && r.name !== row.name && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={rename}
-              onChange={(e) => apply(e.target.checked)}
-            />
-            Rename matching “{row.name}” sessions of this type and group
-          </label>
+        {rest ? (
+          <fieldset className="repeat-break">
+            <legend>Repeat each week</legend>
+            <div className="week-tools">
+              {weekDays(manual).map((day) => (
+                <button
+                  type="button"
+                  key={day}
+                  aria-label={days[day]}
+                  aria-pressed={repeat.includes(day)}
+                  onClick={() =>
+                    setRepeat(
+                      repeat.includes(day)
+                        ? repeat.filter((d) => d !== day)
+                        : [...repeat, day],
+                    )
+                  }
+                >
+                  {days[day].slice(0, 3)}
+                </button>
+              ))}
+            </div>
+            <p className="hint">Breaks don’t count towards attendance.</p>
+          </fieldset>
+        ) : (
+          <>
+            <Field label={manual ? "Subject" : "Subject or activity"}>
+              <input
+                required
+                value={r.name}
+                maxLength="100"
+                onChange={(e) => patch("name", e.target.value)}
+              />
+            </Field>
+            {row.suggestions?.length > 0 && (
+              <div className="actions">
+                {row.suggestions.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className="plain"
+                    onClick={() => patch("name", n)}
+                  >
+                    Use {n}
+                  </button>
+                ))}
+              </div>
+            )}
+            {remove && r.name !== row.name && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={rename}
+                  onChange={(e) => apply(e.target.checked)}
+                />
+                Rename matching “{row.name}” sessions of this type and group
+              </label>
+            )}
+          </>
         )}
         <div className="pair">
-          <Field label="Weekday">
-            <Select
-              value={r.day}
-              options={{ ...days }}
-              onChange={(v) => patch("day", +v)}
-            />
-          </Field>
-          <Field label="Type">
-            <Select
-              value={r.type}
-              options={Object.fromEntries(types.map((t) => [t, t]))}
-              onChange={(v) => patch("type", v)}
-            />
-          </Field>
+          {!rest && (
+            <>
+              <Field label="Weekday">
+                <Select
+                  value={r.day}
+                  options={
+                    manual
+                      ? Object.fromEntries(
+                          weekDays(manual).map((i) => [i, days[i]]),
+                        )
+                      : { ...days }
+                  }
+                  onChange={(v) => patch("day", +v)}
+                />
+              </Field>
+              <Field label="Type">
+                <Select
+                  value={r.type}
+                  options={Object.fromEntries(
+                    (manual ? ["Theory", "Lab"] : types).map((t) => [t, t]),
+                  )}
+                  onChange={(v) => patch("type", v)}
+                />
+              </Field>
+            </>
+          )}
           {["start", "end"].map((k) => (
             <Field key={k} label={k === "start" ? "Starts" : "Ends"}>
               <input
@@ -511,54 +598,67 @@ function Edit({ row, save, close, remove, manualRows }) {
               />
             </Field>
           ))}
-          {["batch", "minor"].map((k) => (
-            <Field
-              key={k}
-              label={
-                k === "batch" ? "Batch, if specific" : "Minor, if specific"
-              }
-            >
-              <input
-                value={r[k]}
-                maxLength="45"
-                onChange={(e) => patch(k, e.target.value)}
-              />
-            </Field>
-          ))}
-          <Field label="Division, if specific">
-            <input
-              value={r.division || ""}
-              maxLength="45"
-              onChange={(e) => patch("division", e.target.value)}
-            />
-          </Field>
-          <Field label="Attendance units">
-            <input
-              type="number"
-              required
-              min={1}
-              max={20}
-              value={r.units}
-              onChange={(e) => patch("units", e.target.value)}
-            />
-          </Field>
-          <Field label="Attendance">
-            <Select
-              value={r.policy}
-              options={{ count: "Count", must: "Required", ignore: "Optional" }}
-              onChange={(v) => patch("policy", v)}
-            />
-          </Field>
+          {!manual && (
+            <>
+              {["batch", "minor"].map((k) => (
+                <Field
+                  key={k}
+                  label={
+                    k === "batch" ? "Batch, if specific" : "Minor, if specific"
+                  }
+                >
+                  <input
+                    value={r[k]}
+                    maxLength="45"
+                    onChange={(e) => patch(k, e.target.value)}
+                  />
+                </Field>
+              ))}
+              <Field label="Division, if specific">
+                <input
+                  value={r.division || ""}
+                  maxLength="45"
+                  onChange={(e) => patch("division", e.target.value)}
+                />
+              </Field>
+            </>
+          )}
+          {!rest && (
+            <>
+              <Field label="Attendance units">
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={20}
+                  value={r.units}
+                  onChange={(e) => patch("units", e.target.value)}
+                />
+              </Field>
+              <Field label="Attendance">
+                <Select
+                  value={r.policy}
+                  options={{
+                    count: "Count",
+                    must: "Required",
+                    ignore: "Optional",
+                  }}
+                  onChange={(v) => patch("policy", v)}
+                />
+              </Field>
+            </>
+          )}
         </div>
         {collision && (
           <p role="alert">
-            Overlaps {collision.name} at {collision.start}. Choose another time.
+            Overlaps {collision.name} on {days[collision.day]} at{" "}
+            {collision.start}. Choose another time.
           </p>
         )}
         {r.end <= r.start && (
           <p role="alert">End time must follow start time.</p>
         )}
-        {remove && (
+        {remove && !rest && (
           <label className="check">
             <input
               type="checkbox"
@@ -575,10 +675,14 @@ function Edit({ row, save, close, remove, manualRows }) {
             </button>
           )}
           <button
-            disabled={!!collision || r.end <= r.start || !r.name.trim()}
+            disabled={
+              !!collision ||
+              r.end <= r.start ||
+              (rest ? !repeat.length : !r.name.trim())
+            }
             className="primary"
           >
-            Save class
+            {rest ? "Save break" : "Save class"}
           </button>
         </div>
       </form>
@@ -586,8 +690,11 @@ function Edit({ row, save, close, remove, manualRows }) {
   );
 }
 function Subjects({ s, update, edit, children }) {
+  const visibleRows = s.manual
+    ? s.rows.filter((r) => weekDays(s).includes(r.day))
+    : s.rows;
   const entries = uniq(
-      s.rows.filter((r) => !hidden(r, s.choices)).map(subjectKey),
+      visibleRows.filter((r) => !hidden(r, s.choices)).map(subjectKey),
     ),
     divisions = uniq(s.rows.map((r) => r.division)),
     batches = uniq(s.rows.map((r) => r.batch)),
@@ -657,7 +764,7 @@ function Subjects({ s, update, edit, children }) {
                 (!r.minor || r.minor === s.minor || s.minor === "*"),
             ) &&
             ["Project", "Activity"].includes(
-              s.rows.find((r) => subjectKey(r) === name).type,
+              visibleRows.find((r) => subjectKey(r) === name).type,
             ) === !!i,
         );
         return list.length ? (
@@ -671,7 +778,7 @@ function Subjects({ s, update, edit, children }) {
               </p>
             )}
             {list.map((name) => {
-              const r = s.rows.find((r) => subjectKey(r) === name),
+              const r = visibleRows.find((r) => subjectKey(r) === name),
                 rs = s.rows.filter((t) => subjectKey(t) === name),
                 match = rs.some(
                   (t) =>
@@ -730,10 +837,10 @@ function Subjects({ s, update, edit, children }) {
           </section>
         ) : null;
       })}
-      {s.rows.some((r) => r.skip) && (
+      {visibleRows.some((r) => r.skip) && (
         <div className="block">
           <h3>Excluded sessions</h3>
-          {s.rows
+          {visibleRows
             .filter((r) => r.skip)
             .map((r, i) => (
               <button key={i} className="plain" onClick={() => edit(r)}>
@@ -757,8 +864,8 @@ function Week({ s, update, edit }) {
         <div>
           <b>{rows.length} sessions per full week</b>
           <p className="hint">
-            Select a session to edit its time, type, batch or units. A two-hour
-            lab may count once or twice.
+            Select a session to edit its time, type or units. A two-hour lab may
+            count once or twice.
           </p>
         </div>
         <button className="secondary" onClick={() => edit(null)}>
@@ -767,54 +874,63 @@ function Week({ s, update, edit }) {
         </button>
       </div>
       <div className="week">
-        {days.map((day, i) => (
-          <div key={day}>
-            <b>{day}</b>
-            <div className="lessons">
-              {rows
-                .filter((r) => r.day === i)
-                .map((r, j) => (
-                  <button key={j} onClick={() => edit(r)} className={r.policy}>
-                    <strong>{r.name}</strong>
-                    <small>
-                      {r.start} – {r.end}
-                    </small>
-                    <small>
-                      {r.type} ·{" "}
-                      {r.policy === "count"
-                        ? r.units + " unit" + (+r.units === 1 ? "" : "s")
-                        : r.policy === "ignore"
-                          ? "Optional"
-                          : "Required"}
-                    </small>
-                  </button>
-                ))}
-              {!rows.some((r) => r.day === i) && (
-                <button className="empty" onClick={() => edit(null, i)}>
-                  + Add
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
+        {days.map(
+          (day, i) =>
+            weekDays(s).includes(i) && (
+              <div key={day}>
+                <b>{day}</b>
+                <div className="lessons">
+                  {rows
+                    .filter((r) => r.day === i)
+                    .map((r, j) => (
+                      <button
+                        key={j}
+                        onClick={() => edit(r)}
+                        className={r.policy}
+                      >
+                        <strong>{r.name}</strong>
+                        <small>
+                          {r.start} – {r.end}
+                        </small>
+                        <small>
+                          {r.type} ·{" "}
+                          {r.policy === "count"
+                            ? r.units + " unit" + (+r.units === 1 ? "" : "s")
+                            : r.policy === "ignore"
+                              ? "Optional"
+                              : "Required"}
+                        </small>
+                      </button>
+                    ))}
+                  {!rows.some((r) => r.day === i) && (
+                    <button className="empty" onClick={() => edit(null, i)}>
+                      + Add
+                    </button>
+                  )}
+                </div>
+              </div>
+            ),
+        )}
       </div>
-      <Field
-        label={
-          rows.some((r) => r.day === 5)
-            ? "Saturday classes detected. When do they run?"
-            : "Saturday schedule · add sessions above if needed"
-        }
-      >
-        <Select
-          value={s.sat}
-          onChange={(sat) => update({ sat })}
-          options={{
-            every: "Follow the timetable",
-            off: "All Saturdays off",
-            24: "Second and fourth off",
-          }}
-        />
-      </Field>
+      {weekDays(s).includes(5) && (
+        <Field
+          label={
+            rows.some((r) => r.day === 5)
+              ? "Saturday classes detected. When do they run?"
+              : "Saturday schedule · add sessions above if needed"
+          }
+        >
+          <Select
+            value={s.sat}
+            onChange={(sat) => update({ sat })}
+            options={{
+              every: "Follow the timetable",
+              off: "All Saturdays off",
+              24: "Second and fourth off",
+            }}
+          />
+        </Field>
+      )}
     </>
   );
 }
@@ -1960,6 +2076,9 @@ export default function Page() {
                 {s.manual ? (
                   <Manual
                     {...{ s, update, edit }}
+                    onBreak={(period, row) =>
+                      open({ period, startBreak: true, row })
+                    }
                     create={(row) => open({ old: null, row })}
                   />
                 ) : (
@@ -2074,16 +2193,36 @@ export default function Page() {
           </div>
           {editor && (
             <Edit
-              manualRows={s.manual ? s.rows : null}
+              manual={s.manual ? s : null}
+              startBreak={editor.startBreak}
+              period={editor.period}
+              saveBreak={(b) => {
+                update({
+                  breaks: [
+                    ...(s.breaks || []).filter((x) => x !== editor.period),
+                    b,
+                  ],
+                });
+                open(null);
+              }}
               row={editor.row}
               close={() => open(null)}
               remove={
-                editor.old
+                editor.period
                   ? () => {
-                      update({ rows: s.rows.filter((r) => r !== editor.old) });
+                      update({
+                        breaks: s.breaks.filter((b) => b !== editor.period),
+                      });
                       open(null);
                     }
-                  : null
+                  : editor.old
+                    ? () => {
+                        update({
+                          rows: s.rows.filter((r) => r !== editor.old),
+                        });
+                        open(null);
+                      }
+                    : null
               }
               save={(r, rename) => {
                 update({

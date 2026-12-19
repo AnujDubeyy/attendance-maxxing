@@ -10,6 +10,23 @@ const clock = (m) =>
 const snap = (n) => Math.round(n / 15) * 15;
 const height = 76;
 const duration = (r) => minute(r.end) - minute(r.start);
+export const weekDays = (s) =>
+  days
+    .map((_, day) => day)
+    .filter((day) => !s.manual || day < 5 || s.weekends?.includes(day));
+export const breakRows = (s, exclude) =>
+  (s.breaks || [])
+    .filter((b) => b !== exclude)
+    .flatMap((b) =>
+      b.days.map((day) => ({
+        day,
+        start: b.start,
+        end: b.end,
+        enabled: true,
+        name: "Break",
+        period: b,
+      })),
+    );
 export function conflict(rows, r, old) {
   return rows.find(
     (x) =>
@@ -22,11 +39,9 @@ export function conflict(rows, r, old) {
   );
 }
 function title(r) {
-  return [r.name, r.type === "Theory" ? "Lecture" : r.type, r.batch, r.minor]
-    .filter(Boolean)
-    .join(" · ");
+  return [r.name, r.type, r.batch, r.minor].filter(Boolean).join(" · ");
 }
-export default function Manual({ s, update, edit, create }) {
+export default function Manual({ s, update, edit, create, onBreak }) {
   const [clipboard, copy] = useState(null),
     [ghost, show] = useState(null),
     [message, say] = useState(""),
@@ -34,13 +49,32 @@ export default function Manual({ s, update, edit, create }) {
     [undo, remember] = useState(null);
   const gesture = useRef(null),
     grid = useRef(null);
-  const rows = s.rows.filter((r) => r.enabled && !r.skip);
+  const visible = weekDays(s);
+  const rows = s.rows.filter(
+    (r) => r.enabled && !r.skip && visible.includes(r.day),
+  );
+  const breaks = breakRows(s).filter((r) => visible.includes(r.day));
+  const occupied = [...rows, ...breaks];
+  function toggle(day) {
+    const weekends = s.weekends || [];
+    const off = weekends.includes(day);
+    update({
+      weekends: off ? weekends.filter((d) => d !== day) : [...weekends, day],
+      ...(day === 5 ? { sat: "every" } : {}),
+    });
+    remember(null);
+    copy(null);
+    say(
+      days[day] +
+        (off ? " is off. Turn it back on to restore its schedule." : " added."),
+    );
+  }
   const first = full
     ? 0
-    : Math.min(8, ...rows.map((r) => Math.floor(minute(r.start) / 60)));
+    : Math.min(8, ...occupied.map((r) => Math.floor(minute(r.start) / 60)));
   const last = full
     ? 24
-    : Math.max(18, ...rows.map((r) => Math.ceil(minute(r.end) / 60)));
+    : Math.max(18, ...occupied.map((r) => Math.ceil(minute(r.end) / 60)));
   const hours = Array.from({ length: last - first }, (_, i) => first + i);
   const top = (m) => (m / 60 - first) * height;
   const style = (r) => ({
@@ -57,13 +91,15 @@ export default function Manual({ s, update, edit, create }) {
     )
       return null;
     return {
-      day: Math.floor(((e.clientX - rect.left) * 7) / rect.width),
+      day: visible[
+        Math.floor(((e.clientX - rect.left) * visible.length) / rect.width)
+      ],
       at: first * 60 + ((e.clientY - rect.top) * 60) / height,
     };
   }
   function commit(row, old) {
     if (!row || row.end <= row.start) return;
-    const other = conflict(s.rows, row, old);
+    const other = conflict(occupied, row, old);
     if (other) {
       say(
         "Overlaps " +
@@ -77,7 +113,7 @@ export default function Manual({ s, update, edit, create }) {
     const next = old
       ? s.rows.map((r) => (r === old ? row : r))
       : [...s.rows, row];
-    remember({ before: s.rows, after: next });
+    remember({ before: s.rows, after: next, breaks: s.breaks });
     update({ rows: next });
     say(row.name + " · " + days[row.day] + " " + row.start + "–" + row.end);
   }
@@ -146,7 +182,7 @@ export default function Manual({ s, update, edit, create }) {
     };
     g.old =
       g.kind === "resize" || (g.kind === "move" && !e.altKey) ? g.row : null;
-    show({ ...g.next, blocked: !!conflict(s.rows, g.next, g.old) });
+    show({ ...g.next, blocked: !!conflict(occupied, g.next, g.old) });
   }
   function cancel() {
     gesture.current = null;
@@ -194,7 +230,7 @@ export default function Manual({ s, update, edit, create }) {
         <button className="plain" onClick={() => expand(!full)}>
           {full ? "College hours" : "All hours"}
         </button>
-        {undo?.after === s.rows && (
+        {undo?.after === s.rows && undo.breaks === s.breaks && (
           <button
             className="plain"
             onClick={() => {
@@ -206,6 +242,23 @@ export default function Manual({ s, update, edit, create }) {
             <Undo2 size={15} /> Undo
           </button>
         )}
+      </div>
+      <div className="week-tools">
+        <button
+          className="add-rest"
+          onClick={() => onBreak(null, { start: "11:00", end: "12:00" })}
+        >
+          + Add break
+        </button>
+        {[5, 6].map((day) => (
+          <button
+            key={day}
+            aria-pressed={visible.includes(day)}
+            onClick={() => toggle(day)}
+          >
+            {visible.includes(day) ? "−" : "+"} {days[day]}
+          </button>
+        ))}
       </div>
       <p className="hint">
         Tap a time or drag down to add a class. Drag a class to move it. Drag
@@ -249,11 +302,17 @@ export default function Manual({ s, update, edit, create }) {
               : "Each class repeats weekly.")}
       </div>
       <div className="week-scroll">
-        <div className="week-inner">
+        <div
+          className="week-inner"
+          style={{
+            "--columns": visible.length,
+            minWidth: 62 + 108 * visible.length,
+          }}
+        >
           <div className="week-head">
             <span>Time</span>
-            {days.map((d) => (
-              <span key={d}>{d.slice(0, 3)}</span>
+            {visible.map((day) => (
+              <span key={day}>{days[day].slice(0, 3)}</span>
             ))}
           </div>
           <div className="week-body">
@@ -265,88 +324,107 @@ export default function Manual({ s, update, edit, create }) {
               ))}
             </div>
             <div className="week-days" ref={grid}>
-              {days.map((d, day) => (
-                <div key={day} className="day-lane">
-                  {hours.map((h) => (
-                    <button
-                      className="hour-slot"
-                      key={h}
-                      aria-label={d + " " + clock(h * 60)}
-                      style={{ height }}
-                      {...handlers("draw")}
-                      onClick={(e) => {
-                        if (!e.detail) place(day, h * 60, clipboard);
-                      }}
-                      onKeyDown={(e) => {
-                        if (
-                          (e.ctrlKey || e.metaKey) &&
-                          e.key.toLowerCase() === "v" &&
-                          clipboard
-                        ) {
-                          e.preventDefault();
-                          place(day, h * 60, clipboard);
-                        }
-                      }}
-                    >
-                      +
-                    </button>
-                  ))}
-                  {rows
-                    .filter((r) => r.day === day)
-                    .map((r) => (
-                      <div
-                        className="meeting"
-                        key={r.start}
-                        style={style(r)}
-                        data-kind={r.type}
-                      >
-                        <button
-                          aria-label={
-                            "Edit " + title(r) + " " + d + " " + r.start
+              {visible.map((day) => {
+                const d = days[day];
+                return (
+                  <div key={day} className="day-lane">
+                    {hours.map((h) => (
+                      <button
+                        className="hour-slot"
+                        key={h}
+                        aria-label={d + " " + clock(h * 60)}
+                        style={{ height }}
+                        {...handlers("draw")}
+                        onClick={(e) => {
+                          if (!e.detail) place(day, h * 60, clipboard);
+                        }}
+                        onKeyDown={(e) => {
+                          if (
+                            (e.ctrlKey || e.metaKey) &&
+                            e.key.toLowerCase() === "v" &&
+                            clipboard
+                          ) {
+                            e.preventDefault();
+                            place(day, h * 60, clipboard);
                           }
-                          {...handlers("move", r)}
-                          onClick={(e) => {
-                            if (!e.detail) edit(r);
-                          }}
-                          onKeyDown={(e) => {
-                            if (
-                              (e.metaKey || e.ctrlKey) &&
-                              e.key.toLowerCase() === "c"
-                            ) {
-                              e.preventDefault();
-                              copy(r);
-                            }
-                          }}
-                        >
-                          <b>{r.name}</b>
-                          <span>
-                            {r.start}–{r.end}
-                          </span>
-                          <span>
-                            {r.type === "Theory" ? "Lecture" : r.type} {r.batch}
-                          </span>
-                        </button>
-                        <div
-                          className="stretch"
-                          {...handlers("resize", r)}
-                          aria-hidden="true"
-                        />
-                      </div>
+                        }}
+                      >
+                        +
+                      </button>
                     ))}
-                  {ghost?.day === day && (
-                    <div
-                      className={
-                        "meeting ghost" + (ghost.blocked ? " blocked" : "")
-                      }
-                      style={style(ghost)}
-                    >
-                      {ghost.name || "New class"}
-                      <br />
-                      {ghost.start}–{ghost.end}
-                    </div>
-                  )}
-                </div>
-              ))}
+                    {breaks
+                      .filter((b) => b.day === day)
+                      .map((b) => (
+                        <button
+                          key={"break" + b.start}
+                          className="break-band"
+                          style={style(b)}
+                          aria-label={"Edit break " + d + " " + b.start}
+                          onClick={() => onBreak(b.period, b)}
+                        >
+                          Break{" "}
+                          <small>
+                            {b.start}–{b.end}
+                          </small>
+                        </button>
+                      ))}
+                    {rows
+                      .filter((r) => r.day === day)
+                      .map((r) => (
+                        <div
+                          className="meeting"
+                          key={r.start}
+                          style={style(r)}
+                          data-kind={r.type}
+                        >
+                          <button
+                            aria-label={
+                              "Edit " + title(r) + " " + d + " " + r.start
+                            }
+                            {...handlers("move", r)}
+                            onClick={(e) => {
+                              if (!e.detail) edit(r);
+                            }}
+                            onKeyDown={(e) => {
+                              if (
+                                (e.metaKey || e.ctrlKey) &&
+                                e.key.toLowerCase() === "c"
+                              ) {
+                                e.preventDefault();
+                                copy(r);
+                              }
+                            }}
+                          >
+                            <b>{r.name}</b>
+                            <span>
+                              {r.start}–{r.end}
+                            </span>
+                            <span>
+                              {r.type} {r.batch}
+                            </span>
+                          </button>
+                          <div
+                            className="stretch"
+                            {...handlers("resize", r)}
+                            aria-hidden="true"
+                          />
+                        </div>
+                      ))}
+                    {ghost?.day === day && (
+                      <div
+                        className={
+                          "meeting ghost" + (ghost.blocked ? " blocked" : "")
+                        }
+                        style={style(ghost)}
+                      >
+                        {ghost.name || "New class"}
+                        <br />
+                        {ghost.start}–{ghost.end}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

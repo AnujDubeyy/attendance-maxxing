@@ -1205,7 +1205,7 @@ aside > p {
   top: 0;
   z-index: 4;
   background: #f4fcec;
-  grid-template-columns: var(--axis) repeat(7, 1fr);
+  grid-template-columns: var(--axis) repeat(var(--columns), 1fr);
   font-size: 0.83rem;
   font-weight: 600;
   text-align: center;
@@ -1235,7 +1235,7 @@ aside > p {
   grid-template-columns: var(--axis) 1fr;
 }
 .week-days {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
 }
 .day-lane {
   position: relative;
@@ -1333,4 +1333,43 @@ aside > p {
 }
 .meeting.blocked {
   background: #ffb9a5;
+}
+.week-tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0.75rem 0;
+}
+.week-tools button {
+  border-radius: 20px;
+  border: 1px solid #99ab8d;
+  background: #fff;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.82rem;
+}
+.week-tools button[aria-pressed="true"] {
+  background: var(--lime);
+  border-color: var(--ink);
+}
+.week-tools .add-rest,
+.break-band {
+  background: #e6dcff;
+  color: #402e68;
+}
+.repeat-break {
+  border: 0;
+  padding: 0;
+  margin: 0.8rem 0;
+}
+.break-band {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  overflow: hidden;
+}
+.break-band small {
+  display: block;
+  font-weight: 400;
 }
