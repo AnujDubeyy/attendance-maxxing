@@ -1131,3 +1131,206 @@ aside > p {
   background-repeat: no-repeat;
   border-radius: 4px;
 }
+.manual {
+  user-select: none;
+  min-width: 0;
+}
+.manual .pick-title {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.manual .pick-title strong {
+  margin-right: auto;
+}
+.manual .plain,
+.stamps button {
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.stamps,
+.paste-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 0.5rem 0;
+}
+.stamps button {
+  touch-action: none;
+  padding: 0.4rem 0.72rem;
+  border-radius: 20px;
+  border: 1px solid #acc59b;
+  background: white;
+  cursor: grab;
+}
+.stamps button[aria-pressed="true"],
+.stamps button:hover {
+  background: var(--lime);
+  border-color: var(--ink);
+}
+.paste-note {
+  font-size: 0.85rem;
+  background: #e4dafe;
+  justify-content: space-between;
+  padding: 0.4rem 0.7rem;
+  border-radius: 8px;
+}
+.schedule-status {
+  font-size: 0.78rem;
+  color: #405036;
+  margin: 6px 0 12px;
+}
+.week-scroll {
+  overflow: auto;
+  max-height: 64vh;
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  overscroll-behavior-x: contain;
+}
+.week-inner {
+  min-width: 818px;
+  --axis: 62px;
+}
+.week-head,
+.week-body,
+.week-days {
+  display: grid;
+}
+.week-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: #f4fcec;
+  grid-template-columns: var(--axis) repeat(7, 1fr);
+  font-size: 0.83rem;
+  font-weight: 600;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+}
+.week-head span {
+  padding: 10px 0;
+}
+.week-head span:first-child,
+.week-times {
+  position: sticky;
+  left: 0;
+  background: #f4fcec;
+  z-index: 3;
+}
+.week-times {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.week-times div {
+  padding-top: 4px;
+  border-bottom: 1px solid #dfe8da;
+}
+.week-body {
+  grid-template-columns: var(--axis) 1fr;
+}
+.week-days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.day-lane {
+  position: relative;
+  border-left: 1px solid #dfe8da;
+}
+.hour-slot {
+  display: block;
+  width: 100%;
+  border-bottom: 1px solid #dfe8da;
+  color: transparent;
+  font-size: 1.25rem;
+  cursor: crosshair;
+  background: linear-gradient(transparent 49%, #f2f6ef 50%, transparent 51%);
+}
+.hour-slot:hover,
+.hour-slot:focus-visible {
+  color: #48712d;
+  background: #f0ffdc;
+}
+.meeting {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #d8f6b2;
+  box-shadow:
+    inset 3px 0 #6cad24,
+    inset 0 -1px white;
+}
+.meeting[data-kind="Lab"] {
+  background: #ffddbc;
+  box-shadow:
+    inset 3px 0 #e78940,
+    inset 0 -1px white;
+}
+.meeting[data-kind="Project"],
+.meeting[data-kind="Minor"],
+.meeting[data-kind="Tutorial"] {
+  background: #e6dcff;
+  box-shadow:
+    inset 3px 0 #9472dd,
+    inset 0 -1px white;
+}
+.meeting button,
+.meeting.ghost {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  padding: 4px 7px;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.meeting b,
+.meeting span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}
+.meeting span {
+  font-weight: 400;
+  font-size: 0.69rem;
+}
+.meeting .stretch {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.stretch:after {
+  content: "";
+  display: block;
+  margin: 4px auto;
+  width: 20px;
+  height: 2px;
+  background: #0005;
+  border-radius: 3px;
+}
+.meeting.ghost {
+  width: auto;
+  pointer-events: none;
+  z-index: 2;
+  border: 2px dashed var(--ink);
+  background: #cbff83ee;
+}
+.meeting.blocked {
+  background: #ffb9a5;
+}

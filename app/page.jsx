@@ -24,6 +24,7 @@ import {
 } from "../lib/plan.mjs";
 import { hidden, reviewGrid } from "../lib/choices.mjs";
 import Review from "./review";
+import Manual, { conflict } from "./manual";
 import { types } from "../lib/extraction/subjects.mjs";
 import india from "../lib/india.json";
 
@@ -414,19 +415,21 @@ function Options({ label, value, values, set }) {
   );
 }
 const sortedRows = (rr) => rr.slice().sort(order);
-function Edit({ row, save, close, remove }) {
+function Edit({ row, save, close, remove, manualRows }) {
   const [r, set] = useState(row),
     dialog = useRef(null),
     [rename, apply] = useState(true);
   useEffect(() => {
     dialog.current.showModal();
   }, []);
+  const collision = manualRows && !r.skip && conflict(manualRows, r, row);
   const patch = (prop, v) => set({ ...r, [prop]: v });
   return (
     <dialog ref={dialog} onCancel={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (collision) return;
           save(
             {
               ...r,
@@ -547,6 +550,11 @@ function Edit({ row, save, close, remove }) {
             />
           </Field>
         </div>
+        {collision && (
+          <p role="alert">
+            Overlaps {collision.name} at {collision.start}. Choose another time.
+          </p>
+        )}
         {r.end <= r.start && (
           <p role="alert">End time must follow start time.</p>
         )}
@@ -567,7 +575,7 @@ function Edit({ row, save, close, remove }) {
             </button>
           )}
           <button
-            disabled={r.end <= r.start || !r.name.trim()}
+            disabled={!!collision || r.end <= r.start || !r.name.trim()}
             className="primary"
           >
             Save class
@@ -1730,7 +1738,13 @@ export default function Page() {
     open({ old: r, row: r || entry(day, "09:00", "10:00", "") });
   }
   function start(n) {
-    set(fresh(today()));
+    set({
+      ...fresh(today()),
+      manual: n === 2,
+      division: "*",
+      batch: "*",
+      minor: "*",
+    });
     preview(null);
     go(n);
   }
@@ -1774,7 +1788,7 @@ export default function Page() {
   const headings = [
     "",
     "Your timetable",
-    "Pick your classes",
+    s.manual ? "Build your week" : "Pick your classes",
     "Check your week",
     "Attendance rules",
     "Mark your dates",
@@ -1943,25 +1957,32 @@ export default function Page() {
               )}
 
               <Subjects {...{ s, update, edit }}>
-                {grid.cells.length > 0 && (
-                  <Review
-                    doc={grid}
-                    preview={source?.preview}
-                    key={s.source + source?.page}
-                    s={s}
-                    update={update}
-                    edit={edit}
-                    rows={active(s)}
-                    addCell={(c) =>
-                      open({
-                        old: null,
-                        row: {
-                          ...entry(c.day, c.start, c.end, ""),
-                          cellId: c.id,
-                        },
-                      })
-                    }
+                {s.manual ? (
+                  <Manual
+                    {...{ s, update, edit }}
+                    create={(row) => open({ old: null, row })}
                   />
+                ) : (
+                  grid.cells.length > 0 && (
+                    <Review
+                      doc={grid}
+                      preview={source?.preview}
+                      key={s.source + source?.page}
+                      s={s}
+                      update={update}
+                      edit={edit}
+                      rows={active(s)}
+                      addCell={(c) =>
+                        open({
+                          old: null,
+                          row: {
+                            ...entry(c.day, c.start, c.end, ""),
+                            cellId: c.id,
+                          },
+                        })
+                      }
+                    />
+                  )
                 )}
               </Subjects>
             </>
@@ -2053,6 +2074,7 @@ export default function Page() {
           </div>
           {editor && (
             <Edit
+              manualRows={s.manual ? s.rows : null}
               row={editor.row}
               close={() => open(null)}
               remove={
