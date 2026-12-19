@@ -1021,16 +1021,30 @@ aside > p {
 .inspect td button:hover {
   border-color: var(--ink);
 }
-.cell-cut {
-  overflow: hidden;
-  max-height: 220px;
-  border-radius: 6px;
-  background: white;
+.inspect th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #f8fff1;
+  min-width: 5rem;
+  width: 5rem;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-variant-numeric: tabular-nums;
 }
-.cell-cut img {
-  display: block;
-  max-width: none;
+.inspect td button.excluded {
+  background: #e8ede6;
 }
-.cell-check small {
-  white-space: pre-wrap;
+.slot-row {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.slots button {
+  margin-top: 0.8rem;
 }

@@ -22,6 +22,8 @@ import {
   groups,
   plan,
 } from "../lib/plan.mjs";
+import Slots from "./slots";
+import { isSlotChart } from "../lib/extraction/slots.mjs";
 import Review from "./review";
 import { types } from "../lib/extraction/subjects.mjs";
 import india from "../lib/india.json";
@@ -405,40 +407,6 @@ function Options({ label, value, values, set }) {
   );
 }
 const sortedRows = (rr) => rr.slice().sort(order);
-function Source({ source, load }) {
-  return source ? (
-    <details className="source" open={source.rows.length === 0}>
-      <summary>
-        Check original document{" "}
-        {source.pages > 1
-          ? "· page " + source.page + " of " + source.pages
-          : ""}
-      </summary>
-      {source.pages > 1 && (
-        <label>
-          Use timetable page{" "}
-          <select value={source.page} onChange={(e) => load(+e.target.value)}>
-            {Array.from({ length: source.pages }, (_, i) => (
-              <option key={i}>{i + 1}</option>
-            ))}
-          </select>
-        </label>
-      )}
-      {source.preview && (
-        <details>
-          <summary>See extracted text</summary>
-          <pre>{source.text || "No text was detected."}</pre>
-        </details>
-      )}
-      {source.preview ? (
-        // eslint-disable-next-line @next/next/no-img-element -- local document data URL
-        <img alt="Timetable source" src={source.preview} />
-      ) : (
-        <pre>{source.text}</pre>
-      )}
-    </details>
-  ) : null;
-}
 function Edit({ row, save, close, remove }) {
   const [r, set] = useState(row),
     dialog = useRef(null),
@@ -602,7 +570,7 @@ function Edit({ row, save, close, remove }) {
     </dialog>
   );
 }
-function Subjects({ s, update, edit }) {
+function Subjects({ s, update, edit, children }) {
   const entries = uniq(s.rows.map(subjectKey)),
     divisions = uniq(s.rows.map((r) => r.division)),
     batches = uniq(s.rows.map((r) => r.batch)),
@@ -627,113 +595,136 @@ function Subjects({ s, update, edit }) {
             />
           </Field>
         )}
-        <Field label="Which batch are you in?">
-          <Select
-            options={{
-              ...(s.batch === "?" ? { "?": "Select your batch" } : {}),
-              "": "Common classes only",
-              ...Object.fromEntries(batches.map((b) => [b, b])),
-              "*": "Choose per class",
-            }}
-            value={s.batch}
-            onChange={(batch) => update({ batch })}
-          />
-        </Field>
-        <Field label="Which minor do you take?">
-          <Select
-            options={{
-              ...(s.minor === "?" ? { "?": "Select your minor" } : {}),
-              "": "No minor",
-              ...Object.fromEntries(minors.map((b) => [b, b])),
-              "*": "Choose per class",
-            }}
-            value={s.minor}
-            onChange={(minor) => update({ minor })}
-          />
-        </Field>
+        {batches.length > 0 && (
+          <Field label="Which batch are you in?">
+            <Select
+              options={{
+                ...(s.batch === "?" ? { "?": "Select your batch" } : {}),
+                "": "Common classes only",
+                ...Object.fromEntries(batches.map((b) => [b, b])),
+                "*": "Choose per class",
+              }}
+              value={s.batch}
+              onChange={(batch) => update({ batch })}
+            />
+          </Field>
+        )}
+        {minors.length > 0 && (
+          <Field label="Which minor do you take?">
+            <Select
+              options={{
+                ...(s.minor === "?" ? { "?": "Select your minor" } : {}),
+                "": "No minor",
+                ...Object.fromEntries(minors.map((b) => [b, b])),
+                "*": "Choose per class",
+              }}
+              value={s.minor}
+              onChange={(minor) => update({ minor })}
+            />
+          </Field>
+        )}
       </div>
-      <p className="hint">
-        Check every subject against your source. OCR may confuse I, l and 1 or
-        split merged cells. Use the pencil to correct a name across all
-        sessions. Batch and minor are separate. If your group varies, choose per
-        class and edit the week. Add missing labs or minors below.
-      </p>
-      {["Subjects & labs", "Projects & activities"].map((title, i) => {
-        const list = entries.filter(
-          (name) =>
-            ["Project", "Activity"].includes(
-              s.rows.find((r) => subjectKey(r) === name).type,
-            ) === !!i,
-        );
-        return list.length ? (
-          <section key={i} className="block">
-            <h3>{title}</h3>
-            {i === 1 && (
-              <p className="hint">
-                Include mini projects? Choose Count for attendance, Required for
-                compulsory sessions, or Optional to free the slot. Add
-                individual review days under Dates.
-              </p>
-            )}
-            {list.map((name) => {
-              const r = s.rows.find((r) => subjectKey(r) === name),
-                rs = s.rows.filter((t) => subjectKey(t) === name),
-                match = rs.some(
-                  (t) =>
-                    (!t.division ||
-                      t.division === s.division ||
+      {s.batch === "?" || s.minor === "?" || s.division === "?" ? (
+        <p className="hint">
+          Choose your groups to see the classes that apply to you.
+        </p>
+      ) : (
+        <>
+          {children}
+          {["Subjects & labs", "Projects & activities"].map((title, i) => {
+            const list = entries.filter(
+              (name) =>
+                s.rows.some(
+                  (r) =>
+                    subjectKey(r) === name &&
+                    (!r.division ||
+                      r.division === s.division ||
                       s.division === "*") &&
-                    (!t.batch || t.batch === s.batch || s.batch === "*") &&
-                    (!t.minor || t.minor === s.minor || s.minor === "*"),
-                );
-              return (
-                <div className="item" key={name}>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={r.enabled}
-                      onChange={(e) =>
-                        change(name, { enabled: e.target.checked })
-                      }
-                    />
-                    <span>
-                      {r.name}
-                      <small>
-                        {uniq([
-                          r.name.toLowerCase().includes(r.type.toLowerCase())
-                            ? ""
-                            : r.type,
-                          r.division && "Div " + r.division,
-                          ...rs.map((t) => t.batch),
-                          ...rs.map((t) => (t.minor === t.name ? "" : t.minor)),
-                        ]).join(" · ")}
-                        {!match ? " · Outside your selection" : ""}
-                      </small>
-                    </span>
-                  </label>
-                  <Select
-                    label={"Attendance for " + r.name}
-                    value={r.policy}
-                    onChange={(policy) => change(name, { policy })}
-                    options={{
-                      count: "Count",
-                      must: "Required",
-                      ignore: "Optional",
-                    }}
-                  />
-                  <button
-                    className="icon"
-                    title={"Edit " + r.name + " or rename matching sessions"}
-                    onClick={() => edit(r)}
-                  >
-                    <Pencil size={17} />
-                  </button>
-                </div>
-              );
-            })}
-          </section>
-        ) : null;
-      })}
+                    (!r.batch || r.batch === s.batch || s.batch === "*") &&
+                    (!r.minor || r.minor === s.minor || s.minor === "*"),
+                ) &&
+                ["Project", "Activity"].includes(
+                  s.rows.find((r) => subjectKey(r) === name).type,
+                ) === !!i,
+            );
+            return list.length ? (
+              <section key={i} className="block">
+                <h3>{title}</h3>
+                {i === 1 && (
+                  <p className="hint">
+                    Include mini projects? Choose Count for attendance, Required
+                    for compulsory sessions, or Optional to free the slot. Add
+                    individual review days under Dates.
+                  </p>
+                )}
+                {list.map((name) => {
+                  const r = s.rows.find((r) => subjectKey(r) === name),
+                    rs = s.rows.filter((t) => subjectKey(t) === name),
+                    match = rs.some(
+                      (t) =>
+                        (!t.division ||
+                          t.division === s.division ||
+                          s.division === "*") &&
+                        (!t.batch || t.batch === s.batch || s.batch === "*") &&
+                        (!t.minor || t.minor === s.minor || s.minor === "*"),
+                    );
+                  return (
+                    <div className="item" key={name}>
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={r.enabled}
+                          onChange={(e) =>
+                            change(name, { enabled: e.target.checked })
+                          }
+                        />
+                        <span>
+                          {r.name}
+                          <small>
+                            {uniq([
+                              r.name
+                                .toLowerCase()
+                                .includes(r.type.toLowerCase())
+                                ? ""
+                                : r.type,
+                              ...rs.map((t) => t.code),
+                              r.division && "Div " + r.division,
+                              ...rs.map((t) => t.batch),
+                              ...rs.map((t) =>
+                                t.minor === t.name ? "" : t.minor,
+                              ),
+                            ]).join(" · ")}
+                            {!match ? " · Outside your selection" : ""}
+                          </small>
+                        </span>
+                      </label>
+                      <Select
+                        label={"Attendance for " + r.name}
+                        value={r.policy}
+                        onChange={(policy) => change(name, { policy })}
+                        options={{
+                          count: "Count",
+                          must: "Required",
+                          ignore: "Optional",
+                        }}
+                      />
+                      <button
+                        className="icon"
+                        title={
+                          "Edit " + r.name + " or rename matching sessions"
+                        }
+                        onClick={() => edit(r)}
+                      >
+                        <Pencil size={17} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </section>
+            ) : null;
+          })}
+        </>
+      )}
       {s.rows.some((r) => r.skip) && (
         <div className="block">
           <h3>Excluded sessions</h3>
@@ -1645,13 +1636,16 @@ export default function Page() {
       status("");
     }
   }
-  function accept(doc, page) {
+  function accept(doc, page, regular = false) {
     if (doc.rows.length > 250) throw Error("Choose a smaller timetable.");
-    const rows = doc.rows;
+    const slotMode =
+      !regular && doc.method !== "Gemini" && isSlotChart(doc.text || "");
+    const rows = slotMode ? [] : doc.rows;
     preview({ ...doc, page });
     set({
       ...fresh(today()),
       imported: true,
+      slotMode,
       source: fileRef.current.name,
       rows,
       division: rows.some((r) => r.division) ? "?" : "",
@@ -1707,14 +1701,9 @@ export default function Page() {
       if (id !== token.current) return;
       fileRef.current = file;
       accept(doc, page);
-      const rows = doc.rows;
-      if (!rows.length)
+      if (!doc.rows.length && !isSlotChart(doc.text || ""))
         warn(
-          doc.retryFailed
-            ? "The image reader failed. Try a separate screenshot of this page or the CSV template."
-            : doc.text?.trim()
-              ? "Text was detected, but no classes could be matched to weekdays and times. Check the page, then try a crop that includes both headers or use the CSV template."
-              : "No text was detected. Try a clearer scan or use the CSV template.",
+          "No weekly classes found. Try a clearer crop with day and time headings, choose a slot chart or add a class.",
         );
     } catch {
       if (id !== token.current) return;
@@ -1733,14 +1722,19 @@ export default function Page() {
     preview(null);
     go(n);
   }
-  const unresolved =
-    source?.grid?.filter(
-      (c) =>
-        ["class", "unknown"].includes(c.status) &&
-        !s.resolutions?.[c.id] &&
-        !s.rows.some((r) => r.cellId === c.id),
-    ) || [];
+  const unresolved = s.slotMode
+    ? []
+    : source?.grid?.filter(
+        (c) =>
+          ["class", "unknown"].includes(c.status) &&
+          !s.resolutions?.[c.id] &&
+          !s.rows.some((r) => r.cellId === c.id),
+      ) || [];
   function next() {
+    if (step === 2 && [s.batch, s.minor, s.division].includes("?")) {
+      warn("Select your groups to see your timetable.");
+      return;
+    }
     if (step === 2 && unresolved.length) {
       warn("Review each unknown slot. Add a class or mark it free or a break.");
       return;
@@ -1893,31 +1887,86 @@ export default function Page() {
               </div>
             </>
           )}
-          {[2, 3].includes(step) && (
-            <Source
-              source={source}
-              load={(page) => load(fileRef.current, page)}
-            />
+          {step === 2 && (
+            <>
+              {source?.pages > 1 && (
+                <Field label="Timetable page">
+                  <select
+                    disabled={!!busy}
+                    value={source.page}
+                    onChange={(e) => load(fileRef.current, +e.target.value)}
+                  >
+                    {Array.from({ length: source.pages }, (_, i) => (
+                      <option key={i} value={i + 1}>
+                        Page {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              {s.slotMode && <Slots s={s} update={update} />}
+              <Subjects {...{ s, update, edit }}>
+                {source && !s.slotMode && (
+                  <Review
+                    doc={source}
+                    key={source.page + source.method}
+                    s={s}
+                    update={update}
+                    edit={edit}
+                    rows={active(s)}
+                    addCell={(c) =>
+                      open({
+                        old: null,
+                        row: {
+                          ...entry(c.day, c.start, c.end, ""),
+                          cellId: c.id,
+                        },
+                      })
+                    }
+                  />
+                )}
+              </Subjects>
+              <div className="actions">
+                {source?.preview && vision && source.method !== "Gemini" && (
+                  <button disabled={!!busy} className="plain" onClick={scan}>
+                    Rescan with Gemini
+                  </button>
+                )}
+                <button
+                  className="plain"
+                  disabled={!!busy}
+                  onClick={() => {
+                    if (
+                      s.rows.length &&
+                      !window.confirm(
+                        "Switch formats and reset your class selections?",
+                      )
+                    )
+                      return;
+                    if (s.slotMode && source) {
+                      accept(
+                        { ...source, method: source.method },
+                        source.page,
+                        true,
+                      );
+                    } else
+                      update({
+                        ...fresh(today()),
+                        source: s.source,
+                        imported: true,
+                        slotMode: !s.slotMode,
+                      });
+                  }}
+                >
+                  {s.slotMode
+                    ? source
+                      ? "Use regular timetable"
+                      : "Enter manually"
+                    : "Use A1 / L1 slot chart"}
+                </button>
+              </div>
+            </>
           )}
-          {step === 2 && source && (
-            <Review
-              key={source.page + source.method}
-              doc={source}
-              s={s}
-              update={update}
-              edit={edit}
-              addCell={(c) =>
-                open({
-                  old: null,
-                  row: { ...entry(c.day, c.start, c.end, ""), cellId: c.id },
-                })
-              }
-              vision={vision}
-              scan={scan}
-              busy={!!busy}
-            />
-          )}
-          {step === 2 && <Subjects {...{ s, update, edit }} />}
           {step === 3 && <Week {...{ s, update, edit }} />}
           {step === 3 && s.imported && (
             <label className="check">
