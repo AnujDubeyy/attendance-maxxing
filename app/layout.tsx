@@ -1,5 +1,7 @@
 import "./globals.css";
+import "./site.css";
 export const metadata = {
+  icons: { icon: "/brand/at.webp", apple: "/brand/at.webp" },
   title: "Attendance Maxxing",
   description:
     "Plot your week, set your college attendance rules and plan your next break.",

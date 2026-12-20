@@ -29,6 +29,8 @@ import {
   returnKey,
   snapshot,
 } from "../lib/cloud.mjs";
+import Link from "next/link";
+import { ComingSoon, Logo, Roll, SiteFooter } from "./site";
 import Select from "./select";
 import { Wheel, Commute, Gauge, DateField } from "./controls";
 import Review from "./review";
@@ -155,13 +157,11 @@ const seed = "2027-01-04";
 function Brand({ onClick }) {
   return (
     <button
-      className="brand"
+      className="home-logo"
       onClick={onClick}
       aria-label="Attendance Maxxing home"
     >
-      attendance
-      <br />
-      <span>maxxing</span>
+      <Logo />
     </button>
   );
 }
@@ -369,10 +369,12 @@ function Wave() {
 function Hero({ go, saved, resume }) {
   return (
     <>
-      <header className="top wrap">
+      <header className="top wrap" id="top">
         <Brand onClick={() => window.scrollTo(0, 0)} />
         <nav>
-          <a href="#how">How it works</a>
+          <Link href="/how-it-works" className="guide-link">
+            <Roll>How it works</Roll>
+          </Link>
           {cloudReady && (
             <a className="cloud-link" href="/login">
               Log in
@@ -390,16 +392,21 @@ function Hero({ go, saved, resume }) {
           <div className="pre">
             We believe <Star />
           </div>
-          <h1>
-            College is
-            <br />
-            fun until
-            <br />
-            you keep
-            <br />
-            hitting the
-            <br />
-            <em>right spot.</em>
+          <h1
+            className="split-title"
+            aria-label="College is fun until you keep hitting the right spot."
+          >
+            {[
+              "College is",
+              "fun until",
+              "you keep",
+              "hitting the",
+              <em key="spot">right spot.</em>,
+            ].map((line, i) => (
+              <span key={i} style={{ "--line-index": i }}>
+                <span>{line}</span>{" "}
+              </span>
+            ))}
           </h1>
           <p>
             Turn your timetable into a leave plan that keeps your attendance on
@@ -407,7 +414,8 @@ function Hero({ go, saved, resume }) {
           </p>
           <div className="actions">
             <button className="primary" onClick={() => go(1)}>
-              <Upload size={20} strokeWidth={2.7} /> Upload timetable
+              <Upload size={20} strokeWidth={2.7} />{" "}
+              <Roll>Upload timetable</Roll>
             </button>
             <button className="plain" onClick={() => go(2)}>
               Enter manually
@@ -442,15 +450,18 @@ function Hero({ go, saved, resume }) {
               </div>
             ))}
           </div>
-          <button className="primary dark" onClick={() => go(1)}>
-            Upload your timetable
-          </button>
+          <div className="actions">
+            <button className="primary dark" onClick={() => go(1)}>
+              <Roll>Upload your timetable</Roll>
+            </button>
+            <Link className="plain" href="/how-it-works">
+              See the full guide ↗
+            </Link>
+          </div>
         </div>
       </section>
-      <footer className="wrap">
-        <Brand onClick={() => window.scrollTo(0, 0)} />
-        <span>75% is the joke. You set the actual rules.</span>
-      </footer>
+      <ComingSoon />
+      <SiteFooter onStart={go} />
     </>
   );
 }
@@ -1701,7 +1712,15 @@ export default function Page() {
   const fileRef = useRef(),
     token = useRef(0);
   const restoreAccount = useEffectEvent(() => {
-    if (!new URLSearchParams(location.search).has("resume")) return;
+    const params = new URLSearchParams(location.search);
+    if (!params.has("resume")) {
+      const entry = params.get("start");
+      if (entry === "upload" || entry === "manual") {
+        history.replaceState(null, "", "/");
+        start(entry === "manual" ? 2 : 1);
+      }
+      return;
+    }
     history.replaceState(null, "", "/");
     try {
       const restored = JSON.parse(sessionStorage.getItem(returnKey));

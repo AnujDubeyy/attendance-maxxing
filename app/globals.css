@@ -94,7 +94,6 @@ button:disabled {
 .line,
 .actions,
 nav,
-footer,
 .check,
 .options {
   display: flex;
@@ -102,8 +101,7 @@ footer,
   gap: 1rem;
 }
 .top,
-.line,
-footer {
+.line {
   justify-content: space-between;
 }
 .top {
@@ -116,21 +114,8 @@ nav {
 nav a {
   text-decoration: none;
 }
-nav a:hover,
-footer button:hover {
+nav a:hover {
   color: var(--lime);
-}
-.brand {
-  color: white;
-  transform: rotate(-5deg);
-  text-align: center;
-  font: 1.52rem/0.82 Logo;
-  letter-spacing: -0.055em;
-  text-shadow: 1px 2px 0 #555;
-}
-.brand span {
-  color: var(--lime);
-  font-size: 1.16em;
 }
 .outline,
 .primary,
@@ -393,11 +378,6 @@ h2 {
 .primary.dark {
   background: var(--ink);
   color: var(--lime);
-}
-footer {
-  padding: 3rem 0;
-  text-align: right;
-  gap: 2rem;
 }
 .desk {
   min-height: calc(100vh - 100px);
@@ -759,9 +739,6 @@ aside > p {
   .top {
     min-height: 80px;
   }
-  .brand {
-    font-size: 1.18rem;
-  }
   nav {
     gap: 0.9rem;
     font-size: 0.82rem;
@@ -797,9 +774,6 @@ aside > p {
   }
   .trio svg {
     width: 27px;
-  }
-  footer {
-    font-size: 0.85rem;
   }
   .desk {
     padding: 1.35rem 4% 3rem;
@@ -873,9 +847,6 @@ aside > p {
   }
 }
 @media (max-width: 520px) {
-  .top a {
-    display: none;
-  }
   .pair {
     grid-template-columns: 1fr;
     gap: 0;
@@ -2071,8 +2042,5 @@ aside > p {
   .top nav:has(.cloud-link) {
     gap: 0.65rem;
     font-size: 0.76rem;
-  }
-  .top nav:has(.cloud-link) a[href="#how"] {
-    display: none;
   }
 }

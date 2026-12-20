@@ -1,0 +1,639 @@
+/* Shared brand and navigation */
+.site-logo,
+.site-logo img {
+  display: block;
+  width: 158px;
+  height: auto;
+  mix-blend-mode: screen;
+}
+.home-logo,
+.top > a {
+  mix-blend-mode: screen;
+}
+.top nav a,
+.top nav button {
+  white-space: nowrap;
+}
+.roll {
+  display: inline-grid;
+  vertical-align: middle;
+  overflow: hidden;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.roll > span {
+  grid-area: 1/1;
+}
+.roll > span + span {
+  transform: translateY(110%);
+}
+a.primary {
+  text-decoration: none;
+}
+.split-title > span {
+  display: block;
+  white-space: nowrap;
+}
+.split-title > span > span {
+  display: inline-block;
+}
+body:has(.split-title) {
+  overflow-x: clip;
+}
+.coming {
+  background: #000;
+  padding: clamp(4rem, 8vw, 8rem) 0;
+  text-align: center;
+}
+.coming h2 {
+  font-size: clamp(2.15rem, 6vw, 6rem);
+}
+.coming h2 span {
+  position: relative;
+  display: inline-block;
+  color: var(--lime);
+}
+.coming h2 span:after {
+  content: "";
+  position: absolute;
+  inset: 94% -2% auto;
+  height: 0.09em;
+  background: currentColor;
+  transform: rotate(-4deg);
+  clip-path: polygon(2% 20%, 100% 0, 94% 56%, 41% 68%, 0 100%);
+}
+.products {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  margin-top: clamp(3rem, 6vw, 6rem);
+}
+.products > div {
+  padding-block: 2rem;
+}
+.products > div + div {
+  border-left: 1px solid #383838;
+}
+.products img {
+  width: 76%;
+  height: auto;
+  display: block;
+  margin: auto;
+  transform: rotate(-3deg);
+}
+.products > div + div img {
+  width: 58%;
+  transform: rotate(3deg);
+}
+.site-footer {
+  background: #000;
+  color: white;
+  overflow: clip;
+  padding-bottom: 1vw;
+}
+.foot-info,
+.foot-meta {
+  border-top: 1px solid #383838;
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+}
+.foot-info {
+  padding: clamp(2.5rem, 5vw, 5rem) 0;
+}
+.foot-message {
+  flex: 0 1 48%;
+}
+.foot-message p {
+  font: clamp(1.55rem, 3vw, 3rem)/1.12 Block;
+  letter-spacing: -0.035em;
+  margin-bottom: 1.25rem;
+}
+.site-footer a {
+  text-decoration: none;
+}
+.site-footer nav {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.foot-meta {
+  padding: 1.4rem 0 3rem;
+  align-items: center;
+}
+.foot-meta small {
+  color: #ccc;
+}
+.foot-meta a,
+.foot-message a,
+.email-line a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.foot-message a,
+.email-line a,
+.site-footer :is(button, a):hover {
+  color: var(--lime);
+}
+.foot-art {
+  display: block;
+  width: min(98%, 1700px);
+  height: auto;
+  margin: auto;
+  transform-origin: 50% 100%;
+}
+
+/* Illustrated guide */
+.guide-intro,
+.contact-main {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 6%;
+}
+.guide-intro {
+  padding: clamp(3rem, 7vw, 7rem) 0 3rem;
+}
+.guide-intro h1,
+.contact-main h1 {
+  font-size: min(5.6vw, 5.2rem);
+}
+.guide p,
+.contact-main p {
+  line-height: 1.75;
+  color: #dadada;
+  text-wrap: pretty;
+}
+.guide-intro p,
+.contact-main p,
+.guide-end p {
+  font-size: clamp(1rem, 1.25vw, 1.16rem);
+  max-width: 45em;
+}
+.guide-map {
+  border-block: 1px solid #393939;
+  padding: 1rem 0;
+  gap: 0.75rem 1.4rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: clamp(2rem, 4vw, 4rem);
+}
+.guide-map a {
+  font-size: 0.86rem;
+  color: var(--lime);
+}
+.guide-map a:hover {
+  text-decoration: underline;
+}
+.guide-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  padding: 8px;
+  background: #151515;
+  border: 1px solid #303030;
+  border-radius: 24px;
+  margin-bottom: 1.8rem;
+  scroll-margin-top: 1.25rem;
+}
+.guide-row:nth-of-type(even) {
+  grid-template-columns: 1fr 1.2fr;
+}
+.guide-row:nth-of-type(odd) .guide-shot {
+  order: -1;
+}
+.guide-text {
+  padding: clamp(1.5rem, 3.7vw, 3.75rem);
+}
+.guide-num {
+  display: inline-block;
+  font: 700 1.35rem/1.2 Pen;
+  color: var(--lime);
+  transform: rotate(-3deg);
+}
+.guide-row h2 {
+  font-size: clamp(1.65rem, 2.55vw, 2.7rem);
+  margin: 1rem 0;
+  text-wrap: balance;
+}
+.guide-row p {
+  font-size: clamp(0.93rem, 1.1vw, 1.03rem);
+}
+.guide-row p + p {
+  color: #bdbdbd;
+  margin-top: 0.9rem;
+}
+.guide-shot {
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  min-height: 0;
+  background-color: var(--lime);
+  background-image: radial-gradient(#0002 0.8px, transparent 0.8px);
+  background-size: 8px 8px;
+  padding: 3.4rem 5%;
+}
+.guide-shot img,
+.guide-detail img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.guide-shot img {
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    5px 6px var(--ink);
+  background: var(--lime);
+  padding: 3%;
+}
+.guide-shot > span,
+.guide-view button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #000;
+  color: var(--lime);
+}
+.guide-shot > span {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+}
+.guide-view {
+  width: min(94vw, 1280px);
+  max-height: 94dvh;
+  padding: clamp(0.6rem, 2vw, 1.7rem);
+  border: 0;
+  color: var(--ink);
+}
+.guide-view::backdrop {
+  background: #000e;
+}
+.guide-view .line {
+  margin-bottom: 1rem;
+}
+.guide-detail {
+  overflow: auto;
+  max-height: 72dvh;
+}
+.guide-detail img {
+  min-width: 735px;
+}
+body:has(.guide-view[open]) {
+  overflow: hidden;
+}
+.guide-end {
+  padding: clamp(3rem, 6vw, 6rem) 0 clamp(5rem, 9vw, 9rem);
+  text-align: center;
+}
+.guide-end p {
+  margin: 1rem auto 2rem;
+}
+.guide-end .actions {
+  justify-content: center;
+}
+
+/* Contact */
+.contact-main {
+  padding: clamp(4rem, 9vw, 9rem) 0;
+  min-height: 73svh;
+}
+.contact-main p {
+  max-width: 34em;
+  margin: 1.8rem 0;
+}
+.email-line {
+  display: flex;
+  gap: 1.3rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.email-line a {
+  font-size: clamp(0.95rem, 1.6vw, 1.5rem);
+}
+.email-line button {
+  font-size: 0.88rem;
+}
+.postcard {
+  position: relative;
+  background: var(--lime);
+  color: var(--ink);
+  aspect-ratio: 1.43;
+  transform: rotate(6deg);
+  border-radius: 5px;
+  box-shadow:
+    0 0 0 4px #000,
+    0 0 0 5px var(--lime);
+  container-type: inline-size;
+}
+.stamp {
+  position: absolute;
+  right: 5%;
+  top: 8%;
+  width: 23%;
+  padding: 1.2%;
+  background: white;
+  border: 1cqw dashed var(--lime);
+  transform: rotate(5deg);
+}
+.stamp img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.letter {
+  position: absolute;
+  top: 25%;
+  left: 7%;
+  font: 700 7.2cqw/1.55 Pen;
+  transform: rotate(-5deg);
+}
+.postcard > svg {
+  position: absolute;
+  width: 88%;
+  bottom: 3%;
+  left: 6%;
+}
+@media (max-width: 900px) {
+  .guide-intro,
+  .contact-main {
+    grid-template-columns: 1fr;
+    gap: 1.6rem;
+  }
+  .guide-intro h1,
+  .contact-main h1 {
+    font-size: 9vw;
+  }
+  .guide-row,
+  .guide-row:nth-of-type(even) {
+    grid-template-columns: 1fr;
+  }
+  .guide-row:nth-of-type(odd) .guide-shot {
+    order: 0;
+  }
+  .guide-text {
+    padding: 1.75rem 1.2rem;
+  }
+  .guide-shot {
+    padding: 3.7rem 6%;
+  }
+  .postcard {
+    width: min(85%, 410px);
+    margin: 3rem auto 2rem;
+  }
+  .foot-info {
+    flex-wrap: wrap;
+  }
+  .foot-message {
+    flex-basis: 100%;
+  }
+  .foot-info nav {
+    flex: 1 0 auto;
+  }
+}
+@media (max-width: 600px) {
+  .hero .face {
+    right: -5%;
+  }
+  .site-logo,
+  .site-logo img {
+    width: 52px;
+  }
+  .top .outline {
+    font-size: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    gap: 0.3rem;
+  }
+  .products {
+    grid-template-columns: 1fr;
+    margin-top: 1.55rem;
+  }
+  .products > div {
+    padding: 2.1rem 0;
+  }
+  .products > div + div {
+    border-left: 0;
+    border-top: 1px solid #333;
+  }
+  .coming {
+    padding-bottom: 2rem;
+  }
+  .foot-info {
+    gap: 2rem 1rem;
+  }
+  .foot-meta {
+    font-size: 0.79rem;
+    gap: 0.45rem;
+    padding-bottom: 1.5rem;
+  }
+  .foot-meta a {
+    white-space: nowrap;
+  }
+  .foot-message p {
+    font-size: 7.2vw;
+  }
+  .foot-art {
+    width: 100%;
+  }
+  .guide-map {
+    justify-content: flex-start;
+    gap: 0.75rem 1.15rem;
+  }
+  .guide-map a {
+    font-size: 0.8rem;
+  }
+  .guide-row {
+    margin-bottom: 1.25rem;
+  }
+  .guide-text {
+    padding: 1.2rem 0.8rem 1.65rem;
+  }
+  .guide-text h2 {
+    margin: 0.65rem 0;
+  }
+  .guide-view h3 {
+    font-size: 1rem;
+  }
+  .guide-intro {
+    padding-bottom: 2rem;
+  }
+}
+@media (max-width: 390px) {
+  .top nav:has(.cloud-link):has(button) {
+    gap: 0.5rem;
+    font-size: 0.7rem;
+  }
+  .top nav:has(.cloud-link) button {
+    padding: 0.5rem;
+  }
+}
+
+/* The headline and footer follow scroll position without intercepting gestures. */
+@media (prefers-reduced-motion: no-preference) {
+  .roll > span,
+  .site-logo,
+  .guide-shot img,
+  .guide-shot > span,
+  .products img,
+  .stamp,
+  .postcard {
+    transition: transform 0.42s cubic-bezier(0.22, 0.8, 0.25, 1);
+  }
+  :is(button, a):is(:hover, :focus-visible) .roll > span:first-child {
+    transform: translateY(-110%);
+  }
+  :is(button, a):is(:hover, :focus-visible) .roll > span + span {
+    transform: translateY(0);
+  }
+  .site-logo:hover {
+    transform: rotate(-4deg) scale(1.05);
+  }
+  .split-title {
+    animation: none;
+  }
+  .split-title > span > span {
+    animation: line-up 0.62s cubic-bezier(0.2, 0.8, 0.18, 1)
+      calc(var(--line-index) * 75ms) both;
+  }
+  .postcard {
+    animation: post-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .postcard:hover .stamp {
+    transform: rotate(-8deg) scale(1.12);
+  }
+  .guide-shot:hover img {
+    transform: rotate(-1deg) scale(1.03);
+  }
+  .guide-shot:hover > span {
+    transform: scale(1.1);
+  }
+  .products div:hover img {
+    transform: rotate(0) scale(1.08);
+  }
+  .wave path {
+    transform-origin: center;
+    animation: swell 8s ease-in-out infinite alternate;
+  }
+  @keyframes swell {
+    from {
+      transform: scaleX(1.3) translateX(-10%);
+    }
+    to {
+      transform: scaleX(1.3) translateX(10%);
+    }
+  }
+  @keyframes line-up {
+    from {
+      opacity: 0;
+      transform: translateY(0.6em) rotate(2deg);
+      clip-path: inset(0 -8% 100%);
+    }
+    to {
+      clip-path: inset(-15% -8% -15%);
+    }
+  }
+  @keyframes post-in {
+    from {
+      opacity: 0;
+      transform: translateY(45px) rotate(-8deg) scale(0.9);
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .split-title > span {
+      --shift: clamp(12px, 4vw, 60px);
+      animation: split-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+    .split-title > span:nth-child(odd) {
+      --shift: clamp(-60px, -4vw, -12px);
+    }
+    @keyframes split-drift {
+      to {
+        translate: var(--shift) 0;
+      }
+    }
+    .guide-text,
+    .guide-shot,
+    .products > div,
+    .coming h2,
+    .guide-end,
+    .explain h2 {
+      animation: enter-frame linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    .products > div + div {
+      animation-range: entry 5% entry 70%;
+    }
+    .coming h2 span:after {
+      transform-origin: left;
+      animation: underline linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+    @keyframes underline {
+      from {
+        scale: 0 1;
+      }
+    }
+    @keyframes enter-frame {
+      from {
+        opacity: 0.3;
+        translate: 0 44px;
+        scale: 0.97;
+      }
+    }
+    .site-footer {
+      view-timeline-name: --foot;
+    }
+    .site-footer .wrap {
+      animation: foot-rise linear both;
+      animation-timeline: --foot;
+      animation-range: entry 0% entry 88%;
+    }
+    .foot-art {
+      animation: wordmark-rise linear both;
+      animation-timeline: --foot;
+      animation-range: entry 0% entry 100%;
+    }
+    @keyframes foot-rise {
+      from {
+        translate: 0 65px;
+      }
+    }
+    @keyframes wordmark-rise {
+      from {
+        transform: translateY(15%) scale(0.72, 0);
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+  h1,
+  .paper svg path,
+  .guide-view[open] {
+    animation: none;
+  }
+}
+@media (max-width: 355px) {
+  .top .outline svg {
+    display: none;
+  }
+  .top {
+    gap: 0.5rem;
+  }
+  .site-logo,
+  .site-logo img {
+    width: 44px;
+  }
+}
