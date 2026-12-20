@@ -32,6 +32,12 @@ export default function Login() {
       try {
         const saving = new URLSearchParams(location.search).has("save");
         if (saving) setDraft(JSON.parse(sessionStorage.getItem(draftKey)));
+        if (
+          new URLSearchParams(location.hash.slice(1)).has("error") ||
+          new URLSearchParams(location.search).has("error")
+        ) {
+          say("Sign-in didn’t finish. Try again or use email.");
+        }
         const sb = connect();
         if (!sb) {
           say(
@@ -71,6 +77,18 @@ export default function Login() {
     } finally {
       setBusy(false);
     }
+  }
+  function googleLogin() {
+    act(async () => {
+      const { error } = await connect().auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: location.origin + "/login" + (draft ? "?save=1" : ""),
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
+    });
   }
   function authenticate(event) {
     event.preventDefault();
@@ -222,7 +240,16 @@ export default function Login() {
                   ? "Keep your timetable, attendance and leave dates across devices."
                   : "Open your saved Attendance Maxxing plan."}
               </p>
+              <button
+                type="button"
+                className="primary"
+                onClick={googleLogin}
+                disabled={busy}
+              >
+                Continue with Google <ArrowUpRight size={18} />
+              </button>
               <form onSubmit={authenticate}>
+                <span>or use email</span>
                 <label className="field">
                   Email
                   <input
