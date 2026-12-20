@@ -1388,43 +1388,51 @@ function Calendar({ s, result, update, go, busy }) {
     <>
       {failures.length > 0 ? (
         <div className="error" role="alert">
-          Targets can’t be met under this plan. {failures.join(". ")}. Check
-          pinned leave, events and attendance records.
-          <p>
-            If you were ill, ask your department how to submit genuine medical
-            documentation. Proxy attendance and generated certificates don’t
-            count in this plan.
-          </p>
+          <strong>{failures[0]}.</strong>
+          {failures.length > 1 && (
+            <details>
+              <summary>{failures.length - 1} more shortfalls</summary>
+              {failures.slice(1).map((message, i) => (
+                <div key={i}>{message}</div>
+              ))}
+            </details>
+          )}
           <div className="actions">
-            <button className="secondary" onClick={() => go(4)}>
-              Review records
+            {pinned > 0 && (
+              <button className="plain" onClick={() => set(off[0].date)}>
+                Review pinned leave
+              </button>
+            )}
+            <button className="plain" onClick={() => go(4)}>
+              Check records
             </button>
-            <button className="secondary" onClick={() => go(5)}>
-              Check events
+            <button className="plain" onClick={() => go(5)}>
+              Check event credit
             </button>
           </div>
         </div>
       ) : (
-        <div className="score">
-          {[
-            [off.length, "leave days"],
-            [longest, "days in longest break"],
-            [travel(pinned), "commute saved · pinned"],
-            [travel(off.length), "commute saved · full plan"],
-          ].map(([a, b]) => (
-            <div key={b}>
-              <strong>{a}</strong>
-              {b}
-            </div>
-          ))}
+        <div className="score" aria-live="polite">
+          <div>
+            <strong>{off.length}</strong>Leave days
+            <small>
+              {pinned} pinned · {off.length - pinned} suggested
+            </small>
+          </div>
+          <div>
+            <strong>{longest}</strong>Days in longest break
+            <small>Includes holidays and free days</small>
+          </div>
+          <div>
+            <strong>{travel(off.length)}</strong>Travel time saved
+            <small>
+              {off.length} {off.length === 1 ? "day" : "days"} × {s.commute * 2}{" "}
+              min round trip
+            </small>
+          </div>
         </div>
       )}
-      <p className="hint">
-        Select any teaching day to move leave or lock attendance. Projections
-        assume you attend every other scheduled class. Saved travel is
-        round-trip time on leave days. Unpinned days can still be suggested.
-        Choose “I’ll attend” to keep a day clear of suggestions.
-      </p>
+      <p className="hint">Pick a date to change your plan.</p>
       <div className="results">
         <div>
           <div className="line">
@@ -1484,8 +1492,7 @@ function Calendar({ s, result, update, go, busy }) {
             ))}
           </div>
           <div className="hint">
-            Lime = suggested leave · Pin = your leave · Must = protected · Hol =
-            holiday · Credit = credited event
+            Leave = suggested · Pin = your choice · Go ✓ = locked
           </div>
         </div>
         <aside>
@@ -1544,13 +1551,13 @@ function Calendar({ s, result, update, go, busy }) {
           )}
         </aside>
       </div>
-      <section className="block">
+      <section className="forecast">
         <h3>Forecast through {display(w.to)}</h3>
         <p className="hint">
           {s.period === "reset" && +s.interval
             ? "Counting from " + display(w.from)
             : "Cumulative"}{" "}
-          · Select a date to see its checkpoint.
+          · Assumes you attend every remaining class outside planned absences.
         </p>
         <div className="meters">
           {w.totals.map((t) => (
@@ -1629,9 +1636,10 @@ function check(step, s) {
     (!Number.isFinite(+s.commute) ||
       s.commute === "" ||
       s.commute < 0 ||
-      s.commute > 600)
+      s.commute > 600 ||
+      !Number.isInteger(+s.commute))
   )
-    return "Enter a one-way commute in minutes (0–600).";
+    return "Enter a one-way commute in whole minutes (0–600).";
 }
 export default function Page() {
   const [s, set] = useState(() => fresh(seed)),
@@ -2102,13 +2110,11 @@ export default function Page() {
               />
               <b>How long is your one-way commute?</b>
               <Commute
-                value={+s.commute}
+                value={s.commute}
                 change={(commute) => update({ commute })}
               />
               <p className="hint">
-                Longer commutes give more weight to skipping light days.
-                Building a plan saves it in this browser and replaces the
-                previous saved plan.
+                Building a plan replaces the one saved in this browser.
               </p>
             </>
           )}
@@ -2126,7 +2132,7 @@ export default function Page() {
           )}
           <div className="line bottom">
             <button
-              className="secondary"
+              className="back-link"
               disabled={!!busy}
               onClick={() => go(step - 1)}
             >

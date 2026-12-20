@@ -238,7 +238,9 @@ export default function Manual({ s, sessions, update, edit, create, onBreak }) {
     >
       <div className="pick-title">
         <strong>Your timetable</strong>
-        <span>{rows.length} sessions</span>
+        <span>
+          {rows.length} {rows.length === 1 ? "session" : "sessions"}
+        </span>
         <button className="plain" onClick={() => expand(!full)}>
           {full ? "College hours" : "All hours"}
         </button>

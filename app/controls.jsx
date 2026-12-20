@@ -1,6 +1,13 @@
 "use client";
 import { useRef, useEffect } from "react";
-import { CalendarDays, ChevronUp, ChevronDown, X } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronUp,
+  ChevronDown,
+  Minus,
+  Plus,
+  X,
+} from "lucide-react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
 
@@ -149,24 +156,36 @@ export function Wheel({ label, value, max, change, unit = "" }) {
   );
 }
 export function Commute({ value, change }) {
-  const hours = Math.floor(value / 60),
-    minutes = value % 60;
+  const minutes = Number(value);
   return (
     <div className="duration">
-      <Wheel
-        label="Hours"
-        unit="hr"
-        value={hours}
-        max={10}
-        change={(h) => change(Math.min(600, h * 60 + minutes))}
-      />
-      <Wheel
-        label="Minutes"
-        unit="min"
-        value={minutes}
-        max={hours === 10 ? 0 : 59}
-        change={(m) => change(hours * 60 + Number(m))}
-      />
+      <button
+        aria-label="Decrease Minutes"
+        disabled={minutes <= 0}
+        onClick={() => change(Math.max(0, minutes - 5))}
+      >
+        <Minus />
+      </button>
+      <label>
+        <input
+          aria-label="Minutes"
+          type="number"
+          inputMode="numeric"
+          min="0"
+          max="600"
+          value={value}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => change(e.target.value)}
+        />{" "}
+        min
+      </label>
+      <button
+        aria-label="Increase Minutes"
+        disabled={minutes >= 600}
+        onClick={() => change(Math.min(600, minutes + 5))}
+      >
+        <Plus />
+      </button>
     </div>
   );
 }
@@ -193,10 +212,14 @@ export function Gauge({ t }) {
         </svg>
         <strong>{+pct.toFixed(1)}%</strong>
       </div>
-      <b>{t.name}</b>
-      <small>
-        {attended}/{t.total} attended · Target {t.target}%
-      </small>
+      <section>
+        <b>{t.name}</b>
+        <small>
+          {attended}/{t.total} attended
+          <br />
+          {pct < t.target ? "Below target" : "Target"} {t.target}%
+        </small>
+      </section>
     </article>
   );
 }

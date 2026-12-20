@@ -28,7 +28,7 @@
 :root {
   --lime: #afff2c;
   --ink: #0b0b0b;
-  --mint: #afff2c;
+  --mint: var(--lime);
   --line: #10150042;
   color: var(--ink);
   background: var(--ink);
@@ -305,8 +305,9 @@ h1 em {
   inset: 0;
   pointer-events: none;
 }
-.paper:has(input:focus-visible) {
-  outline: 3px solid var(--lime);
+.paper:has(input:focus-visible) .curve > circle:first-of-type {
+  stroke-width: 6;
+  stroke-dasharray: 5 2;
 }
 .tape {
   position: absolute;
@@ -416,10 +417,10 @@ footer {
   flex: 1;
   position: relative;
   text-align: left;
-  border-top: 5px solid #acc198;
+  border-top: 5px solid var(--ink);
   font-size: 0.85rem;
   padding: 9px 0;
-  color: #435039;
+  color: var(--ink);
 }
 .track button.lit {
   border-color: var(--ink);
@@ -440,7 +441,7 @@ footer {
   text-align: center;
   gap: 1rem;
   place-items: center;
-  background: #ffffff9e;
+  background: var(--lime);
   padding: 4rem 1.4rem;
   border: 2px dashed var(--ink);
   cursor: pointer;
@@ -460,11 +461,11 @@ footer {
 }
 .upload:hover,
 .upload:focus-within {
-  background: #fff;
+  background: var(--lime);
 }
 .hint,
 small {
-  color: #445337;
+  color: var(--ink);
 }
 .hint {
   margin: 0.8rem 0 1.25rem;
@@ -477,7 +478,7 @@ small {
 }
 .secondary,
 .options button {
-  background: white;
+  background: var(--lime);
   font-size: 0.94rem;
   box-shadow: 2px 2px 0 var(--ink);
   padding: 0.65rem 1.1rem;
@@ -510,8 +511,8 @@ small {
   min-width: 0;
   align-self: end;
   border-radius: 9px;
-  border: 1.6px solid #1d2316;
-  background-color: white;
+  border: 1.6px solid var(--ink);
+  background-color: var(--lime);
   padding: 0.78rem;
   font-weight: 400;
 }
@@ -523,7 +524,7 @@ select {
   padding-right: 2.4rem !important;
 }
 input[type="checkbox"] {
-  accent-color: #1e521a;
+  accent-color: var(--ink);
   flex-shrink: 0;
   width: 20px;
   height: 20px;
@@ -541,7 +542,7 @@ input[type="file"] {
 .block,
 .suggestions,
 .grid {
-  background: #ffffffae;
+  background: var(--lime);
   border-radius: 15px;
   padding: 1rem 1.4rem;
   margin: 1.25rem 0;
@@ -624,12 +625,12 @@ legend {
 }
 .bottom {
   margin-top: 2rem;
-  border-top: 1px solid #aabe97;
+  border-top: 1px solid var(--line);
   padding-top: 1.6rem;
 }
 .error {
-  background: #ffe0d8;
-  color: #761805;
+  background: var(--ink);
+  color: var(--lime);
   padding: 1rem;
   border-radius: 8px;
   margin: 1rem 0;
@@ -643,25 +644,33 @@ dialog {
   background: var(--mint);
 }
 dialog::backdrop {
-  background: #000a;
+  background: #000b;
 }
 dialog .line:last-child {
   margin-top: 1rem;
 }
 .score {
-  display: flex;
-  gap: 2rem;
-  justify-content: space-around;
-  padding: 1.7rem 1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   background: var(--ink);
-  border-radius: 14px;
-  color: white;
+  color: var(--lime);
+  padding: 1.6rem 0;
+  border-radius: 16px;
   text-align: center;
+}
+.score > div {
+  padding: 0 0.75rem;
+}
+.score > div + div {
+  border-left: 1px solid var(--lime);
 }
 .score strong {
   display: block;
-  color: var(--lime);
-  font: clamp(1.4rem, 4vw, 3rem)/1.3 Block;
+  font: clamp(1.6rem, 3vw, 2.4rem)/1.3 Block;
+}
+.work .score small {
+  color: inherit;
+  font-size: 0.76rem;
 }
 .results {
   display: grid;
@@ -681,41 +690,34 @@ dialog .line:last-child {
 .grid button {
   border-radius: 8px;
   min-height: 65px;
-  background: white;
-  border: 1px solid #becfb2;
+  border: 1px solid var(--ink);
   font-size: 1.1rem;
 }
-.grid .Holiday,
-.grid .Free {
-  background: transparent;
-  border-style: dashed;
+.grid .Free,
+.grid .Holiday {
+  border: 1px dashed var(--ink);
+  font-weight: 400;
 }
-.grid .Off {
-  background: var(--lime);
-  border-color: #111;
-}
+.grid .Off,
+.grid .Pinned,
+.grid .Going,
 .grid .Required,
 .grid .Event {
-  background: #ffe7b1;
-}
-.grid .Pinned,
-.grid .Going {
   background: var(--ink);
-  color: white;
+  color: var(--lime);
+}
+.work .grid button small {
+  color: inherit;
 }
 .grid .Credited {
-  background: #bce8ff;
-}
-.grid .Pinned small,
-.grid .Going small {
-  color: var(--lime);
+  border: 3px double;
 }
 .grid button[aria-pressed="true"] {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
 aside {
-  background: #fff;
+  background: var(--lime);
   padding: 1.35rem;
   border-radius: 14px;
   border: 2px solid;
@@ -931,7 +933,7 @@ aside > p {
   flex-wrap: wrap;
 }
 .examples span {
-  color: #405434;
+  color: var(--ink);
 }
 
 .inspect {
@@ -973,21 +975,21 @@ aside > p {
   border-radius: 7px;
   border: 2px solid transparent;
   padding: 0.4rem;
-  background: #bdff58;
+  background: var(--lime);
 }
 .inspect td button.flag,
 .inspect td button.unknown {
-  background: #18210f;
+  background: var(--ink);
 }
 .inspect td button.unknown {
   font-size: 1.3rem;
   font-weight: 800;
 }
 .inspect td button.free {
-  background: #e8ede6;
+  background: var(--lime);
 }
 .inspect td button.break {
-  background: #e0ffad;
+  background: var(--lime);
 }
 .inspect td button[aria-pressed="true"],
 .inspect td button:hover {
@@ -997,7 +999,7 @@ aside > p {
   position: sticky;
   left: 0;
   z-index: 1;
-  background: #f8fff1;
+  background: var(--lime);
   min-width: 5rem;
   width: 5rem;
   white-space: nowrap;
@@ -1006,7 +1008,7 @@ aside > p {
   font-variant-numeric: tabular-nums;
 }
 .inspect td button.excluded {
-  background: #e8ede6;
+  background: var(--lime);
 }
 .pick-title,
 .choice-log {
@@ -1023,7 +1025,7 @@ aside > p {
   font-weight: 600;
 }
 .choice-log {
-  background: #e0ffad;
+  background: var(--lime);
   padding: 0.55rem 0.8rem;
   border-radius: 10px;
   margin: 0.6rem 0;
@@ -1050,7 +1052,7 @@ aside > p {
 }
 .inspect .alternatives {
   padding: 4px;
-  background: #e0ffad;
+  background: var(--lime);
   border-radius: 10px;
 }
 .inspect .alternatives button,
@@ -1061,13 +1063,13 @@ aside > p {
   font-weight: 600;
 }
 .inspect .alternatives button:not(.dismiss) {
-  background: white;
+  background: var(--lime);
 }
 .inspect .alternatives button.flag {
-  background: #ffeddb;
+  background: var(--lime);
 }
 .inspect .alternatives button:not(.dismiss):hover {
-  background: var(--lime, #bcff42);
+  background: var(--lime);
 }
 .inspect td button small {
   display: block;
@@ -1133,8 +1135,8 @@ aside > p {
   touch-action: none;
   padding: 0.4rem 0.72rem;
   border-radius: 20px;
-  border: 1px solid #acc59b;
-  background: white;
+  border: 1px solid var(--ink);
+  background: var(--lime);
   cursor: grab;
 }
 .stamps button[aria-pressed="true"],
@@ -1144,14 +1146,14 @@ aside > p {
 }
 .paste-note {
   font-size: 0.85rem;
-  background: #e4dafe;
+  background: var(--lime);
   justify-content: space-between;
   padding: 0.4rem 0.7rem;
   border-radius: 8px;
 }
 .schedule-status {
   font-size: 0.78rem;
-  color: #405036;
+  color: var(--ink);
   margin: 6px 0 12px;
 }
 .week-scroll {
@@ -1160,7 +1162,7 @@ aside > p {
   position: relative;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--lime);
   overscroll-behavior-x: contain;
 }
 .week-inner {
@@ -1176,7 +1178,7 @@ aside > p {
   position: sticky;
   top: 0;
   z-index: 4;
-  background: #f4fcec;
+  background: var(--lime);
   grid-template-columns: var(--axis) repeat(var(--columns), 1fr);
   font-size: 0.83rem;
   font-weight: 600;
@@ -1190,7 +1192,7 @@ aside > p {
 .week-times {
   position: sticky;
   left: 0;
-  background: #f4fcec;
+  background: var(--lime);
   z-index: 3;
 }
 .week-times {
@@ -1201,7 +1203,7 @@ aside > p {
 }
 .week-times div {
   padding-top: 4px;
-  border-bottom: 1px solid #dfe8da;
+  border-bottom: 1px solid var(--line);
 }
 .week-body {
   grid-template-columns: var(--axis) 1fr;
@@ -1211,21 +1213,21 @@ aside > p {
 }
 .day-lane {
   position: relative;
-  border-left: 1px solid #dfe8da;
+  border-left: 1px solid var(--line);
 }
 .hour-slot {
   display: block;
   width: 100%;
-  border-bottom: 1px solid #dfe8da;
+  border-bottom: 1px solid var(--line);
   color: transparent;
   font-size: 1.25rem;
   cursor: crosshair;
-  background: linear-gradient(transparent 49%, #f2f6ef 50%, transparent 51%);
+  background: transparent;
 }
 .hour-slot:hover,
 .hour-slot:focus-visible {
-  color: #48712d;
-  background: #f0ffdc;
+  color: var(--ink);
+  background: var(--lime);
 }
 .meeting {
   position: absolute;
@@ -1233,24 +1235,11 @@ aside > p {
   right: 2px;
   overflow: hidden;
   border-radius: 7px;
-  background: #bdff58;
-  box-shadow:
-    inset 3px 0 #6cad24,
-    inset 0 -1px white;
+  background: var(--lime);
+  border: 1.5px solid var(--ink);
 }
 .meeting[data-kind="Lab"] {
-  background: #18210f;
-  box-shadow:
-    inset 3px 0 #acff24,
-    inset 0 -1px white;
-}
-.meeting[data-kind="Project"],
-.meeting[data-kind="Minor"],
-.meeting[data-kind="Tutorial"] {
-  background: #e0ffad;
-  box-shadow:
-    inset 3px 0 #202810,
-    inset 0 -1px white;
+  background: var(--ink);
 }
 .meeting button,
 .meeting.ghost {
@@ -1293,7 +1282,7 @@ aside > p {
   margin: 4px auto;
   width: 20px;
   height: 2px;
-  background: #0005;
+  background: currentColor;
   border-radius: 3px;
 }
 .meeting.ghost {
@@ -1301,10 +1290,11 @@ aside > p {
   pointer-events: none;
   z-index: 2;
   border: 2px dashed var(--ink);
-  background: #cbff83ee;
+  background: var(--lime);
 }
 .meeting.blocked {
-  background: #ffb9a5;
+  background: var(--ink);
+  color: var(--lime);
 }
 .week-tools {
   display: flex;
@@ -1314,8 +1304,8 @@ aside > p {
 }
 .week-tools button {
   border-radius: 20px;
-  border: 1px solid #99ab8d;
-  background: #fff;
+  border: 1px solid var(--ink);
+  background: var(--lime);
   padding: 0.35rem 0.7rem;
   font-size: 0.82rem;
 }
@@ -1325,8 +1315,8 @@ aside > p {
 }
 .week-tools .add-rest,
 .break-band {
-  background: #e0ffad;
-  color: #18200d;
+  background: var(--lime);
+  color: var(--ink);
 }
 .repeat-break {
   border: 0;
@@ -1356,7 +1346,7 @@ aside > p {
 }
 .track button {
   border-color: #0003;
-  color: #151a0c;
+  color: var(--ink);
 }
 .track button:disabled:not(.lit) {
   opacity: 0.68;
@@ -1366,15 +1356,11 @@ aside > p {
   color: var(--lime);
   box-shadow: 3px 4px #0004;
 }
-.work .primary:hover {
-  background: #262d1a;
-  color: white;
-}
 .work .secondary,
 .stamps button,
 .week-tools button,
 .pick-date {
-  background: #ffffff36;
+  background: var(--lime);
   border: 1.5px solid var(--ink);
 }
 .work .secondary:hover,
@@ -1388,59 +1374,54 @@ aside > p {
 .work .hint,
 .work small,
 .schedule-status {
-  color: #29331c;
+  color: var(--ink);
 }
 .work .block,
 .work .suggestions,
 .work .grid,
 .work .upload {
-  background: #ffffff40;
+  background: var(--lime);
 }
 .work .field input,
 .work select {
-  background-color: #efffd7;
-}
-.work .upload:hover {
-  background: #ffffff80;
+  background-color: var(--lime);
 }
 .options {
-  counter-reset: option;
   display: grid;
   gap: 0.6rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
 }
 .options button {
-  position: relative;
   justify-content: flex-start;
-  border-radius: 9px;
-  border: 2px solid transparent;
-  background: #1119000d;
-  padding: 0.7rem 0.8rem;
-  font-weight: 500;
+  border: 2px solid var(--ink);
+  background: transparent;
+  box-shadow: none;
+  border-radius: 12px;
   text-align: left;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 .options button:before {
-  counter-increment: option;
-  content: counter(option, upper-alpha);
-  border: 1px solid #0004;
-  border-radius: 4px;
-  font-size: 0.78rem;
-  padding: 0.22rem 0.42rem;
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid;
+  border-radius: 50%;
 }
 .options button svg {
   display: none;
 }
 .options button:hover {
-  background: #11190018;
+  background: transparent;
+  translate: 0 -2px;
 }
 .options button[aria-pressed="true"] {
-  background: transparent;
-  border-color: var(--ink);
-}
-.options button[aria-pressed="true"]:before {
   background: var(--ink);
   color: var(--lime);
+}
+.options button[aria-pressed="true"]:before {
+  background: var(--lime);
+  box-shadow: inset 0 0 0 3px var(--ink);
 }
 .work[data-step="6"] .options,
 .work[data-step="4"] .options:has(button:nth-child(4)) {
@@ -1453,17 +1434,12 @@ aside > p {
 .work .bottom {
   border-color: #0004;
 }
-.work .grid .Going small,
-.work .grid .Pinned small,
 .meeting[data-kind="Lab"],
 .work .inspect td button.flag,
 .work .inspect td button.unknown,
 .work .inspect td button.flag small,
 .work .inspect td button.unknown small {
   color: var(--lime);
-}
-.work .grid .Off {
-  background: var(--lime);
 }
 .grid button,
 .pick-date,
@@ -1476,14 +1452,6 @@ aside > p {
 }
 .grid button:hover {
   transform: translateY(-2px);
-}
-.work .grid .Required,
-.work .grid .Event {
-  background: repeating-linear-gradient(135deg, #fffc 0 5px, #0001 5px 7px);
-}
-.work .grid .Credited {
-  background: #f0ffdf;
-  border: 2px dashed;
 }
 .pick-date {
   display: flex;
@@ -1502,7 +1470,7 @@ aside > p {
   padding: clamp(0.65rem, 3vw, 1.25rem);
 }
 .date-dialog .rdp-root {
-  --rdp-accent-color: #101010;
+  --rdp-accent-color: var(--ink);
   --rdp-day-width: min(11vw, 44px);
   --rdp-day-height: 42px;
   --rdp-day_button-width: min(11vw, 40px);
@@ -1511,31 +1479,76 @@ aside > p {
 }
 .date-dialog .rdp-selected button,
 .date-dialog .rdp-day_button:not(:disabled):hover {
-  background: #101010;
+  background: var(--ink);
   color: var(--lime);
 }
 .date-dialog .rdp-today:not(.rdp-selected) button {
   text-decoration: underline;
 }
-.duration,
 .dial,
 .meters {
   display: grid;
 }
 .duration {
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  background: #333;
-  overflow: hidden;
-  margin: 0.75rem 0 1rem;
-  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  width: fit-content;
+  padding: 0.55rem;
+  background: var(--ink);
+  color: var(--lime);
+  border-radius: 18px;
+}
+.duration button {
+  border: 1px solid;
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  border-radius: 12px;
+}
+.duration button:enabled:hover {
+  background: var(--lime);
+  color: var(--ink);
+}
+.duration input {
+  font: 1.65rem Block;
+  appearance: textfield;
+  width: 3.5ch;
+  text-align: center;
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+.duration label {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding-right: 0.6rem;
+}
+.duration input::-webkit-inner-spin-button,
+.duration input::-webkit-outer-spin-button {
+  appearance: none;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.back-link svg {
+  transition: translate 0.2s;
+}
+.back-link:hover svg {
+  translate: -4px;
 }
 .target-control .dial {
   border-radius: 16px;
   margin-top: 0.6rem;
 }
 .dial {
-  background: #0b0b0b;
+  background: var(--ink);
   touch-action: none;
   user-select: none;
   padding: 0.3rem 0.8rem;
@@ -1547,7 +1560,7 @@ aside > p {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  color: #adada8;
+  color: var(--lime);
   height: 42px;
   font-variant-numeric: tabular-nums;
 }
@@ -1556,7 +1569,7 @@ aside > p {
 }
 .dial > div {
   color: var(--lime);
-  border-block: 1px solid #ffffff30;
+  border-block: 1px solid var(--lime);
   height: 62px;
   font-size: 1.2rem;
 }
@@ -1564,7 +1577,7 @@ aside > p {
   font: 2rem Block;
   appearance: textfield;
   width: 3.5ch;
-  color: white;
+  color: var(--lime);
   background: transparent;
   text-align: center;
   border: none;
@@ -1574,36 +1587,38 @@ aside > p {
 .dial input::-webkit-outer-spin-button {
   appearance: none;
 }
-.score {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  font-size: 0.86rem;
-  gap: 0.7rem;
-}
-.score strong {
-  font-size: clamp(1.45rem, 3vw, 2.45rem);
+.forecast {
+  border-top: 2px solid;
+  padding-top: 1.75rem;
+  margin: 2rem 0;
 }
 .meters {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
-  gap: 0.8rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 1rem;
+  background: var(--ink);
+  color: var(--lime);
+  border-radius: 16px;
+  padding: 0.25rem 1.5rem;
+  column-gap: 2rem;
 }
 .meter {
-  background: #0b0b0b;
-  border-radius: 14px;
-  padding: 1.3rem 0.7rem;
-  color: white;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.3rem 0;
   overflow-wrap: anywhere;
   --arc: var(--lime);
 }
-.meter[data-low="true"] {
-  --arc: #ff976a;
+.meter:nth-child(n + 3) {
+  border-top: 1px solid var(--lime);
+}
+.meter[data-low="true"] small {
+  font-weight: 700;
 }
 .meter > div {
   position: relative;
-  width: min(100%, 122px);
-  margin: 0 auto 1rem;
+  flex: none;
+  width: 96px;
 }
 .meter svg {
   display: block;
@@ -1611,11 +1626,13 @@ aside > p {
 }
 .meter circle {
   fill: none;
-  stroke: #30332e;
+  stroke: var(--lime);
+  stroke-opacity: 0.23;
   stroke-width: 9;
 }
 .meter circle + circle {
   stroke: var(--arc);
+  stroke-opacity: 1;
   transform: rotate(-90deg);
   transform-origin: center;
   transition: stroke-dashoffset 0.55s ease;
@@ -1627,7 +1644,7 @@ aside > p {
   }
 }
 .meter path {
-  stroke: white;
+  stroke: var(--ink);
   stroke-width: 2.5;
 }
 .meter strong {
@@ -1639,25 +1656,36 @@ aside > p {
   color: var(--arc);
 }
 .work .meter small {
-  color: #cdcec9;
+  color: inherit;
 }
-.error p {
-  margin: 0.8rem 0;
+.error .actions {
+  margin-top: 0.6rem;
+  gap: 1rem;
 }
 @media (max-width: 760px) {
   .score {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    padding: 1rem 0;
+    gap: 1rem 0;
+  }
+  .score > div:last-child {
+    grid-column: 1/-1;
+    border: 0;
+    border-top: 1px solid;
+    padding-top: 0.8rem;
   }
   .meters {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.45rem;
+    grid-template-columns: 1fr;
+    padding: 0 1rem;
   }
-  .meter {
-    font-size: 0.82rem;
-    padding: 1rem 0.45rem;
+  .meter:nth-child(2) {
+    border-top: 1px solid;
+  }
+  .meter > div {
+    width: 82px;
   }
   .meter strong {
-    font-size: 1rem;
+    font-size: 0.94rem;
   }
   .work[data-step="6"] .options button,
   .options button {
@@ -1756,4 +1784,78 @@ aside > p {
 .work .inspect .alternatives button.flag,
 .work .inspect .alternatives button.flag small {
   color: var(--ink);
+}
+
+.work .block,
+.work .suggestions {
+  border: 1.5px solid var(--ink);
+}
+.work .grid {
+  padding-inline: 0;
+}
+.work .primary:hover {
+  box-shadow: 0 4px 0 var(--ink);
+  border-color: var(--ink);
+  background: var(--lime);
+  color: var(--ink);
+}
+.work .upload:hover {
+  border-style: solid;
+}
+.work .field input::placeholder {
+  color: var(--ink);
+  opacity: 0.7;
+}
+.work .inspect td button:not(.dismiss) {
+  border: 1px solid;
+}
+.work .inspect td button.free,
+.work .inspect td button.excluded {
+  border-style: dashed;
+}
+.work .inspect td button[aria-pressed="true"],
+.work .inspect td button:not(.dismiss):hover,
+.work .inspect td button[aria-pressed="true"] small,
+.work .inspect td button:not(.dismiss):hover small {
+  background: var(--ink);
+  color: var(--lime);
+}
+.break-band {
+  border-block: 1px dashed;
+}
+.work .hour-slot:hover {
+  outline: 1px dashed var(--ink);
+  outline-offset: -3px;
+}
+.work :focus-visible {
+  outline-color: currentColor;
+}
+.work .track button {
+  opacity: 1;
+}
+.work .grid button:focus-visible {
+  outline-offset: 1px;
+}
+.duration:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.duration input:focus-visible {
+  outline: none;
+}
+.track button:not(.lit) {
+  border-top: 2px dashed var(--ink);
+}
+.work .error {
+  background: var(--ink);
+  color: var(--lime);
+}
+.work .error .plain {
+  font-size: 0.89rem;
+}
+.work .grid button:focus-visible {
+  outline-color: var(--ink);
+}
+.work .grid button:hover {
+  box-shadow: 0 2px var(--ink);
 }
