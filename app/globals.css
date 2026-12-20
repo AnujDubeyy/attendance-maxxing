@@ -1981,3 +1981,98 @@ aside > p {
   appearance: none;
   margin: 0;
 }
+
+/* Optional account save */
+.cloud-prompt,
+.cloud-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin: 2rem 0;
+  padding: 1.6rem 2rem;
+  background: var(--ink);
+  color: var(--lime);
+  border-radius: 18px;
+}
+.cloud-prompt p {
+  max-width: 46ch;
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+}
+.cloud-actions {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  flex: none;
+}
+.work .cloud-prompt .primary,
+.account-card .primary {
+  color: var(--ink);
+  background: var(--lime);
+  box-shadow: none;
+  border-color: var(--lime);
+}
+.work .cloud-prompt .primary:hover,
+.account-card .primary:hover {
+  background: var(--ink);
+  color: var(--lime);
+}
+.account-page {
+  background: var(--lime);
+  color: var(--ink);
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 1.3rem;
+}
+.account-card {
+  background: var(--ink);
+  color: var(--lime);
+  width: min(100%, 490px);
+  min-width: 0;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  border-radius: 22px;
+  display: grid;
+  gap: 1.3rem;
+  overflow-wrap: anywhere;
+}
+.account-card h2 {
+  font-size: clamp(2rem, 6vw, 3.1rem);
+}
+.account-card .field input {
+  background: var(--ink);
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.account-card form {
+  display: grid;
+  gap: 0.65rem;
+}
+.account-card .primary {
+  margin-top: 0.4rem;
+}
+.account-card [role="status"]:empty {
+  display: none;
+}
+.account-card :focus-visible {
+  outline-color: var(--lime);
+}
+.top .cloud-link {
+  display: inline-block;
+  color: var(--lime);
+}
+@media (max-width: 680px) {
+  .cloud-prompt {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 1.4rem;
+  }
+  .top nav:has(.cloud-link) {
+    gap: 0.65rem;
+    font-size: 0.76rem;
+  }
+  .top nav:has(.cloud-link) a[href="#how"] {
+    display: none;
+  }
+}

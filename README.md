@@ -21,6 +21,17 @@ npm start
 
 The default commands use Next.js and Node route handlers. For Vercel, use the Next.js preset with the repository root as the project directory. The previous Vinext worker configuration is no longer used by the default commands.
 
+## Optional Supabase login
+
+Students can build a plan without an account. The browser keeps the most recent plan. Once configured, the last screen offers **Save your progress?**. Choosing **Save to account** opens `/login` for email and password authentication. After signing in, confirm the save or replacement of the existing cloud copy. Each account has one plan. Later edits stay local until saved again.
+
+1. In the Supabase project for Attendance Maxxing, run [the migration](supabase/migrations/202612210001_attendance_plans.sql) once in the SQL editor. It creates the plan table and owner-only row policies.
+2. Enable email signups in Supabase Auth. Set the Site URL to the production origin. Add the full URLs for `/login` and `/login?save=1` on that origin to the redirect allowlist. For local development add the same paths on `http://localhost:5173`. If confirmation opens in another tab, return to the original tab after confirming and sign in to finish saving.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel and redeploy. Use the project's publishable key. Never use a secret or service-role key. For local development put the same settings in `.env.local` and restart Next.js.
+4. Build a plan, save it, then choose **Log in** on another browser and **Open saved plan**. Sign out from the account screen. **Forget on this device** removes only the local plan. On a shared device, sign out and clear the browser copy.
+
+The cloud copy includes timetable entries, group choices, targets, attendance totals, events and leave preferences. Original uploads, filenames and raw OCR cells are excluded. Leaving either environment variable empty hides the account controls.
+
 ## Import and review
 
 1. Upload a clear image, a PDF, a CSV or an XLSX file up to 20 MB. For multi-page PDFs select the relevant page under **Timetable page**. XLSX import reads the first worksheet. For a list of classes, follow the CSV template and use 24-hour times. Division and Code are optional extra columns.

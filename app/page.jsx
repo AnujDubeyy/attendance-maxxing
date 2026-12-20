@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useEffectEvent } from "react";
 import {
   Plus,
   X,
@@ -23,6 +23,12 @@ import {
   plan,
 } from "../lib/plan.mjs";
 import { hidden, reviewGrid } from "../lib/choices.mjs";
+import {
+  localKey as key,
+  draftKey,
+  returnKey,
+  snapshot,
+} from "../lib/cloud.mjs";
 import Select from "./select";
 import { Wheel, Commute, Gauge, DateField } from "./controls";
 import Review from "./review";
@@ -30,8 +36,56 @@ import Manual, { conflict, weekDays, breakRows } from "./manual";
 import { types } from "../lib/extraction/subjects.mjs";
 import india from "../lib/india.json";
 
+const cloudReady = Boolean(
+  process.env.NEXT_PUBLIC_SUPABASE_URL &&
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+);
+function SavePrompt({ plan, busy, stored }) {
+  const [dismissed, dismiss] = useState(false);
+  const [error, fail] = useState("");
+  function login() {
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(snapshot(plan)));
+      location.assign("/login?save=1");
+    } catch {
+      fail("Allow storage in this tab to continue.");
+    }
+  }
+  if (stored)
+    return (
+      <div className="cloud-line" role="status">
+        Saved to your account <a href="/login">Account</a>
+      </div>
+    );
+  if (dismissed)
+    return (
+      <button className="plain" disabled={busy} onClick={login}>
+        Save to account
+      </button>
+    );
+  return (
+    <section className="cloud-prompt">
+      <div>
+        <h3>Save your progress?</h3>
+        <p>
+          Log in to open your timetable, attendance and leave plan on another
+          device.
+        </p>
+      </div>
+      <div className="cloud-actions">
+        <button className="primary" disabled={busy} onClick={login}>
+          Save to account
+        </button>
+        <button className="plain" onClick={() => dismiss(true)}>
+          Maybe later
+        </button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
 const uniq = (a) => [...new Set(a.filter(Boolean))];
-const key = "am-mvp-1";
+
 const fresh = (start) => ({
   rows: [],
   division: "",
@@ -319,6 +373,11 @@ function Hero({ go, saved, resume }) {
         <Brand onClick={() => window.scrollTo(0, 0)} />
         <nav>
           <a href="#how">How it works</a>
+          {cloudReady && (
+            <a className="cloud-link" href="/login">
+              Log in
+            </a>
+          )}
           {saved && (
             <button className="outline" onClick={resume}>
               Resume plan
@@ -1637,9 +1696,31 @@ export default function Page() {
     [providers, setProviders] = useState([]),
     [reader, setReader] = useState(""),
     [editor, open] = useState(null),
-    [saved, save] = useState(null);
+    [saved, save] = useState(null),
+    [synced, setSynced] = useState(null);
   const fileRef = useRef(),
     token = useRef(0);
+  const restoreAccount = useEffectEvent(() => {
+    if (!new URLSearchParams(location.search).has("resume")) return;
+    history.replaceState(null, "", "/");
+    try {
+      const restored = JSON.parse(sessionStorage.getItem(returnKey));
+      if (!restored) return;
+      const next = restored.plan;
+      if (!Array.isArray(next?.rows) || !Array.isArray(next?.events))
+        throw Error();
+      sessionStorage.removeItem(returnKey);
+      set(next);
+      if (restored.saved) setSynced(next);
+      go(6);
+      run(next);
+    } catch {
+      go(1);
+      warn(
+        "Couldn’t restore this plan. Your previous browser copy is still available.",
+      );
+    }
+  });
   useEffect(() => {
     fetch("/api/extract")
       .then((r) => r.json())
@@ -1652,6 +1733,7 @@ export default function Page() {
       try {
         save(JSON.parse(localStorage.getItem(key)));
       } catch {}
+      restoreAccount();
     });
     return () => cancelAnimationFrame(frame);
   }, []);
@@ -2120,6 +2202,9 @@ export default function Page() {
               update={(p) => run({ ...s, ...p })}
             />
           )}
+          {step === 7 && result && cloudReady && (
+            <SavePrompt plan={s} busy={!!busy} stored={s === synced} />
+          )}
           {busy && <p role="status">{busy}</p>}
           {error && (
             <div role="alert" className="error">
@@ -2152,7 +2237,7 @@ export default function Page() {
                   }
                 }}
               >
-                Forget this plan
+                Forget on this device
               </button>
             )}
           </div>
