@@ -245,6 +245,19 @@ h1 em {
   max-width: 27em;
   margin: 1.8rem 0;
 }
+.paper,
+.paper * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.paper .tape,
+.paper .holes {
+  pointer-events: none;
+}
+.expression {
+  transition: d 110ms ease-out;
+}
 .paper {
   position: relative;
   background-color: #f5f6e9;
@@ -271,7 +284,7 @@ h1 em {
 .curve {
   width: 100%;
   display: block;
-  touch-action: pan-y;
+  touch-action: none;
   cursor: ew-resize;
 }
 .ink {
@@ -292,7 +305,7 @@ h1 em {
   inset: 0;
   pointer-events: none;
 }
-.paper:focus-within {
+.paper:has(input:focus-visible) {
   outline: 3px solid var(--lime);
 }
 .tape {

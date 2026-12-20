@@ -121,7 +121,13 @@ function Star({ className = "" }) {
   );
 }
 function Curve() {
-  const [n, set] = useState(75);
+  const [position, set] = useState(75);
+  const n = Math.round(position);
+  const range = useRef(null);
+  const distance = Math.min(1, Math.abs(position - 75) / 18);
+  const mood = distance * distance * (3 - 2 * distance);
+  const corner = 54 + 16 * mood;
+  const bend = 91 - 34 * mood;
   const x = (p) => 53 + p * 3.84,
     y = (p) => 278 - 203 * Math.exp(-0.5 * ((p - 75) / 11.5) ** 2);
   const line = Array.from(
@@ -129,9 +135,14 @@ function Curve() {
     (_, i) => (i ? "L" : "M") + x(i / 2).toFixed(1) + " " + y(i / 2).toFixed(1),
   ).join(" ");
   const drag = (e) => {
-    const el = e.currentTarget.getBoundingClientRect(),
-      p = Math.round((((e.clientX - el.left) / el.width) * 490 - 53) / 3.84);
-    set(Math.min(100, Math.max(0, Math.abs(75 - p) < 2 ? 75 : p)));
+    // Map viewport coordinates through the paper rotation and SVG viewBox.
+    const matrix = e.currentTarget.getScreenCTM();
+    if (!matrix) return;
+    const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+      matrix.inverse(),
+    );
+    const p = (point.x - x(0)) / (x(1) - x(0));
+    set(Math.max(0, Math.min(100, Math.abs(p - 75) < 0.8 ? 75 : p)));
   };
   return (
     <div className="paper">
@@ -141,22 +152,32 @@ function Curve() {
         viewBox="0 0 490 360"
         className="curve"
         onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.preventDefault();
+          range.current.focus({ preventScroll: true });
           e.currentTarget.setPointerCapture(e.pointerId);
           drag(e);
         }}
         onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) drag(e);
+          if (e.isPrimary && e.currentTarget.hasPointerCapture(e.pointerId))
+            drag(e);
         }}
         aria-label="A playful curve of pleasure against attendance, peaking at 75%"
         role="img"
       >
         <defs>
+          <clipPath id="attendance-progress">
+            <rect x={x(0)} y="0" width={x(position) - x(0)} height="278" />
+          </clipPath>
           <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
             <circle cx="2.5" cy="2.5" r="1" fill="#171912" opacity=".37" />
           </pattern>
         </defs>
-        <path d={line + " V278 H53Z"} fill="#a0f532" />
-        <path d={line + " V278 H53Z"} fill="url(#dots)" />
+        <path d={line + " V278 H53Z"} fill="#101111" opacity=".05" />
+        <g clipPath="url(#attendance-progress)">
+          <path d={line + " V278 H53Z"} fill="#a0f532" />
+          <path d={line + " V278 H53Z"} fill="url(#dots)" />
+        </g>
         <g
           fill="none"
           stroke="#101111"
@@ -213,16 +234,17 @@ function Curve() {
           </g>
         </g>
         <circle
-          cx={x(n)}
-          cy={y(n)}
+          cx={x(position)}
+          cy={y(position)}
           r="11"
           fill="#fff"
           stroke="#111"
           strokeWidth="4"
         />
-        <circle cx={x(n)} cy={y(n)} r="5" fill="#111" />
+        <circle cx={x(position)} cy={y(position)} r="5" fill="#111" />
       </svg>
       <input
+        ref={range}
         type="range"
         min="0"
         max="100"
@@ -245,11 +267,8 @@ function Curve() {
             <ellipse cx="63" cy="36" rx="5" ry="13" />
           </g>
           <path
-            d={
-              n === 75
-                ? "M19 54C30 91 69 91 81 54M14 56l10-5m52 0 10 5"
-                : "M22 70Q50 50 78 70"
-            }
+            className="expression"
+            d={`M${19 + 3 * mood} ${corner} C30 ${bend} 69 ${bend} ${81 - 3 * mood} ${corner}`}
             stroke="black"
             strokeWidth="5"
             strokeLinecap="round"
