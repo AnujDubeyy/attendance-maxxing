@@ -23,6 +23,7 @@ import {
   plan,
 } from "../lib/plan.mjs";
 import { hidden, reviewGrid } from "../lib/choices.mjs";
+import Select from "./select";
 import { Wheel, Commute, Gauge, DateField } from "./controls";
 import Review from "./review";
 import Manual, { conflict, weekDays, breakRows } from "./manual";
@@ -394,27 +395,12 @@ function Hero({ go, saved, resume }) {
     </>
   );
 }
-function Select({ value, options, onChange, label }) {
-  return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {Object.entries(options).map(([k, v]) => (
-        <option key={k} value={k}>
-          {v}
-        </option>
-      ))}
-    </select>
-  );
-}
 function Field({ label, children }) {
   return (
-    <label className="field">
+    <div className="field">
       <span>{label}</span>
       {children}
-    </label>
+    </div>
   );
 }
 function Options({ label, value, values, set }) {
@@ -1005,7 +991,7 @@ function Rules({ s, update }) {
         Checks use calendar months from the start month. For a semester in
         progress, start with the next unrecorded teaching day.
       </p>
-      <label className="check">
+      <label className="check toggle-check">
         <input
           type="checkbox"
           checked={s.mid}
@@ -1971,17 +1957,21 @@ export default function Page() {
           {step === 1 && (
             <>
               <Field label="Timetable reader">
-                <select
+                <Select
+                  label="Timetable reader"
                   disabled={!!busy || !reader}
                   value={reader}
-                  onChange={(e) => setReader(e.target.value)}
-                >
-                  {!reader && <option value="">Checking readers…</option>}
-                  <option value="AI" disabled={!providers.length}>
-                    AI scan{providers.length ? "" : " (unavailable)"}
-                  </option>
-                  <option value="Local">Local OCR</option>
-                </select>
+                  onChange={setReader}
+                  options={{
+                    ...(reader ? {} : { "": "Checking readers…" }),
+                    AI: {
+                      label:
+                        "AI scan" + (providers.length ? "" : " (unavailable)"),
+                      disabled: !providers.length,
+                    },
+                    Local: "Local OCR",
+                  }}
+                />
               </Field>
               <label
                 className="upload"
@@ -2028,22 +2018,28 @@ export default function Page() {
             <>
               {source?.pages > 1 && (
                 <Field label="Timetable page">
-                  <select
+                  <Select
+                    label="Timetable page"
                     disabled={!!busy}
                     value={source.page ?? ""}
-                    onChange={(e) => load(fileRef.current, +e.target.value)}
-                  >
-                    {source.page === null && (
-                      <option value="" disabled>
-                        Choose a page to scan
-                      </option>
-                    )}
-                    {Array.from({ length: source.pages }, (_, i) => (
-                      <option key={i} value={i + 1}>
-                        Page {i + 1}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => load(fileRef.current, +v)}
+                    options={{
+                      ...(source.page === null
+                        ? {
+                            "": {
+                              label: "Choose a page to scan",
+                              disabled: true,
+                            },
+                          }
+                        : {}),
+                      ...Object.fromEntries(
+                        Array.from({ length: source.pages }, (_, i) => [
+                          i + 1,
+                          "Page " + (i + 1),
+                        ]),
+                      ),
+                    }}
+                  />
                 </Field>
               )}
 
