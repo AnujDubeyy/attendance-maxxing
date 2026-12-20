@@ -41,7 +41,7 @@ export function conflict(rows, r, old) {
 function title(r) {
   return [r.name, r.type, r.batch, r.minor].filter(Boolean).join(" · ");
 }
-export default function Manual({ s, update, edit, create, onBreak }) {
+export default function Manual({ s, sessions, update, edit, create, onBreak }) {
   const [clipboard, copy] = useState(null),
     [ghost, show] = useState(null),
     [message, say] = useState(""),
@@ -50,9 +50,9 @@ export default function Manual({ s, update, edit, create, onBreak }) {
   const gesture = useRef(null),
     grid = useRef(null);
   const visible = weekDays(s);
-  const rows = s.rows.filter(
-    (r) => r.enabled && !r.skip && visible.includes(r.day),
-  );
+  const rows =
+    sessions ??
+    s.rows.filter((r) => r.enabled && !r.skip && visible.includes(r.day));
   const breaks = breakRows(s).filter((r) => visible.includes(r.day));
   const occupied = [...rows, ...breaks];
   function toggle(day) {
@@ -124,12 +124,20 @@ export default function Manual({ s, update, edit, create, onBreak }) {
       return;
     }
     if (template)
-      commit({ ...template, day, start: clock(at), end: clock(end) });
+      commit({
+        ...template,
+        cellId: undefined,
+        region: undefined,
+        day,
+        start: clock(at),
+        end: clock(end),
+      });
     else create(entry(day, clock(at), clock(end), ""));
   }
   function begin(e, kind, row) {
     if (!e.isPrimary || e.button !== 0) return;
     const p = location(e);
+    if (!p && kind !== "copy") return;
     gesture.current = {
       kind,
       row,
@@ -198,7 +206,11 @@ export default function Manual({ s, update, edit, create, onBreak }) {
         return;
       }
       if (g.kind === "draw") create(g.next);
-      else commit(g.next, g.old);
+      else
+        commit(
+          g.old ? g.next : { ...g.next, cellId: undefined, region: undefined },
+          g.old,
+        );
     } else if (g.kind === "move") edit(g.row);
     else if (g.kind === "copy") copy(g.row);
     else if (g.kind === "draw")
@@ -243,23 +255,25 @@ export default function Manual({ s, update, edit, create, onBreak }) {
           </button>
         )}
       </div>
-      <div className="week-tools">
-        <button
-          className="add-rest"
-          onClick={() => onBreak(null, { start: "11:00", end: "12:00" })}
-        >
-          + Add break
-        </button>
-        {[5, 6].map((day) => (
+      {s.manual && (
+        <div className="week-tools">
           <button
-            key={day}
-            aria-pressed={visible.includes(day)}
-            onClick={() => toggle(day)}
+            className="add-rest"
+            onClick={() => onBreak(null, { start: "11:00", end: "12:00" })}
           >
-            {visible.includes(day) ? "−" : "+"} {days[day]}
+            + Add break
           </button>
-        ))}
-      </div>
+          {[5, 6].map((day) => (
+            <button
+              key={day}
+              aria-pressed={visible.includes(day)}
+              onClick={() => toggle(day)}
+            >
+              {visible.includes(day) ? "−" : "+"} {days[day]}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="hint">
         Tap a time or drag down to add a class. Drag a class to move it. Drag
         its bottom edge to resize.

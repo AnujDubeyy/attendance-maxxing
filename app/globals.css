@@ -26,10 +26,10 @@
   font-weight: 800 900;
 }
 :root {
-  --lime: #a0f532;
+  --lime: #afff2c;
   --ink: #0b0b0b;
-  --mint: #e9ffcf;
-  --line: #c7d2be;
+  --mint: #afff2c;
+  --line: #10150042;
   color: var(--ink);
   background: var(--ink);
   font:
@@ -539,7 +539,6 @@ input[type="file"] {
   overflow-wrap: anywhere;
 }
 .block,
-.week,
 .suggestions,
 .grid {
   background: #ffffffae;
@@ -598,40 +597,11 @@ input[type="file"] {
   width: auto;
   margin: 10px;
 }
-.week > div {
-  display: grid;
-  grid-template-columns: 125px auto;
-  align-items: center;
-  padding: 0.8rem 0;
-  gap: 0.8rem;
-  border-bottom: 1px solid var(--line);
-}
-.week > div:last-child {
-  border: 0;
-}
-.lessons,
 .suggestions,
 .options {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
-}
-.lessons button {
-  text-align: left;
-  border-radius: 8px;
-  padding: 9px 13px;
-  background: #d9f5b9;
-  overflow-wrap: anywhere;
-}
-.lessons button.must {
-  background: #ffedbc;
-}
-.lessons button.ignore,
-.lessons button.empty {
-  background: #ebeee9;
-}
-.lessons button:hover {
-  outline: 2px solid;
 }
 fieldset {
   border: none;
@@ -842,18 +812,7 @@ aside > p {
   .pair {
     gap: 0.7rem;
   }
-  .week > div {
-    grid-template-columns: 1fr;
-    gap: 0.4rem;
-  }
-  .lessons {
-    gap: 0.45rem;
-  }
-  .lessons button {
-    font-size: 0.9rem;
-  }
   .block,
-  .week,
   .suggestions {
     padding: 0.8rem;
   }
@@ -1014,11 +973,11 @@ aside > p {
   border-radius: 7px;
   border: 2px solid transparent;
   padding: 0.4rem;
-  background: #d8f6b2;
+  background: #bdff58;
 }
 .inspect td button.flag,
 .inspect td button.unknown {
-  background: #ffddbc;
+  background: #18210f;
 }
 .inspect td button.unknown {
   font-size: 1.3rem;
@@ -1028,7 +987,7 @@ aside > p {
   background: #e8ede6;
 }
 .inspect td button.break {
-  background: #e6dcff;
+  background: #e0ffad;
 }
 .inspect td button[aria-pressed="true"],
 .inspect td button:hover {
@@ -1064,7 +1023,7 @@ aside > p {
   font-weight: 600;
 }
 .choice-log {
-  background: #e6dcff;
+  background: #e0ffad;
   padding: 0.55rem 0.8rem;
   border-radius: 10px;
   margin: 0.6rem 0;
@@ -1091,7 +1050,7 @@ aside > p {
 }
 .inspect .alternatives {
   padding: 4px;
-  background: #e6dcff;
+  background: #e0ffad;
   border-radius: 10px;
 }
 .inspect .alternatives button,
@@ -1274,23 +1233,23 @@ aside > p {
   right: 2px;
   overflow: hidden;
   border-radius: 7px;
-  background: #d8f6b2;
+  background: #bdff58;
   box-shadow:
     inset 3px 0 #6cad24,
     inset 0 -1px white;
 }
 .meeting[data-kind="Lab"] {
-  background: #ffddbc;
+  background: #18210f;
   box-shadow:
-    inset 3px 0 #e78940,
+    inset 3px 0 #acff24,
     inset 0 -1px white;
 }
 .meeting[data-kind="Project"],
 .meeting[data-kind="Minor"],
 .meeting[data-kind="Tutorial"] {
-  background: #e6dcff;
+  background: #e0ffad;
   box-shadow:
-    inset 3px 0 #9472dd,
+    inset 3px 0 #202810,
     inset 0 -1px white;
 }
 .meeting button,
@@ -1366,8 +1325,8 @@ aside > p {
 }
 .week-tools .add-rest,
 .break-band {
-  background: #e6dcff;
-  color: #402e68;
+  background: #e0ffad;
+  color: #18200d;
 }
 .repeat-break {
   border: 0;
@@ -1385,4 +1344,416 @@ aside > p {
 .break-band small {
   display: block;
   font-weight: 400;
+}
+
+/* Planner */
+.work[data-step="6"],
+.work[data-step="4"] {
+  max-width: 880px;
+}
+.work[data-step="6"] .heading {
+  margin-top: clamp(2rem, 6vh, 6rem);
+}
+.track button {
+  border-color: #0003;
+  color: #151a0c;
+}
+.track button:disabled:not(.lit) {
+  opacity: 0.68;
+}
+.work .primary {
+  background: var(--ink);
+  color: var(--lime);
+  box-shadow: 3px 4px #0004;
+}
+.work .primary:hover {
+  background: #262d1a;
+  color: white;
+}
+.work .secondary,
+.stamps button,
+.week-tools button,
+.pick-date {
+  background: #ffffff36;
+  border: 1.5px solid var(--ink);
+}
+.work .secondary:hover,
+.stamps button:hover,
+.stamps button[aria-pressed="true"],
+.week-tools button[aria-pressed="true"],
+.pick-date:hover {
+  background: var(--ink);
+  color: var(--lime);
+}
+.work .hint,
+.work small,
+.schedule-status {
+  color: #29331c;
+}
+.work .block,
+.work .suggestions,
+.work .grid,
+.work .upload {
+  background: #ffffff40;
+}
+.work .field input,
+.work select {
+  background-color: #efffd7;
+}
+.work .upload:hover {
+  background: #ffffff80;
+}
+.options {
+  counter-reset: option;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+}
+.options button {
+  position: relative;
+  justify-content: flex-start;
+  border-radius: 9px;
+  border: 2px solid transparent;
+  background: #1119000d;
+  padding: 0.7rem 0.8rem;
+  font-weight: 500;
+  text-align: left;
+  line-height: 1.35;
+}
+.options button:before {
+  counter-increment: option;
+  content: counter(option, upper-alpha);
+  border: 1px solid #0004;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  padding: 0.22rem 0.42rem;
+}
+.options button svg {
+  display: none;
+}
+.options button:hover {
+  background: #11190018;
+}
+.options button[aria-pressed="true"] {
+  background: transparent;
+  border-color: var(--ink);
+}
+.options button[aria-pressed="true"]:before {
+  background: var(--ink);
+  color: var(--lime);
+}
+.work[data-step="6"] .options,
+.work[data-step="4"] .options:has(button:nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.work[data-step="6"] .options button {
+  padding: 1rem;
+  font-size: 1.05rem;
+}
+.work .bottom {
+  border-color: #0004;
+}
+.work .grid .Going small,
+.work .grid .Pinned small,
+.meeting[data-kind="Lab"],
+.work .inspect td button.flag,
+.work .inspect td button.unknown,
+.work .inspect td button.flag small,
+.work .inspect td button.unknown small {
+  color: var(--lime);
+}
+.work .grid .Off {
+  background: var(--lime);
+}
+.grid button,
+.pick-date,
+.week-tools button,
+.stamps button {
+  transition:
+    background 0.16s,
+    color 0.16s,
+    transform 0.16s;
+}
+.grid button:hover {
+  transform: translateY(-2px);
+}
+.work .grid .Required,
+.work .grid .Event {
+  background: repeating-linear-gradient(135deg, #fffc 0 5px, #0001 5px 7px);
+}
+.work .grid .Credited {
+  background: #f0ffdf;
+  border: 2px dashed;
+}
+.pick-date {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 9px;
+  padding: 0.8rem;
+}
+.date-dialog {
+  width: fit-content;
+  padding: 0;
+  color: var(--ink);
+  box-shadow: 6px 7px var(--ink);
+}
+.date-dialog > div {
+  padding: clamp(0.65rem, 3vw, 1.25rem);
+}
+.date-dialog .rdp-root {
+  --rdp-accent-color: #101010;
+  --rdp-day-width: min(11vw, 44px);
+  --rdp-day-height: 42px;
+  --rdp-day_button-width: min(11vw, 40px);
+  --rdp-day_button-height: 40px;
+  --rdp-selected-border: 2px solid black;
+}
+.date-dialog .rdp-selected button,
+.date-dialog .rdp-day_button:not(:disabled):hover {
+  background: #101010;
+  color: var(--lime);
+}
+.date-dialog .rdp-today:not(.rdp-selected) button {
+  text-decoration: underline;
+}
+.duration,
+.dial,
+.meters {
+  display: grid;
+}
+.duration {
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: #333;
+  overflow: hidden;
+  margin: 0.75rem 0 1rem;
+  border-radius: 16px;
+}
+.target-control .dial {
+  border-radius: 16px;
+  margin-top: 0.6rem;
+}
+.dial {
+  background: #0b0b0b;
+  touch-action: none;
+  user-select: none;
+  padding: 0.3rem 0.8rem;
+  cursor: ns-resize;
+}
+.dial button,
+.dial > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  color: #adada8;
+  height: 42px;
+  font-variant-numeric: tabular-nums;
+}
+.dial button:hover {
+  color: var(--lime);
+}
+.dial > div {
+  color: var(--lime);
+  border-block: 1px solid #ffffff30;
+  height: 62px;
+  font-size: 1.2rem;
+}
+.dial input {
+  font: 2rem Block;
+  appearance: textfield;
+  width: 3.5ch;
+  color: white;
+  background: transparent;
+  text-align: center;
+  border: none;
+  padding: 0;
+}
+.dial input::-webkit-inner-spin-button,
+.dial input::-webkit-outer-spin-button {
+  appearance: none;
+}
+.score {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 0.86rem;
+  gap: 0.7rem;
+}
+.score strong {
+  font-size: clamp(1.45rem, 3vw, 2.45rem);
+}
+.meters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+.meter {
+  background: #0b0b0b;
+  border-radius: 14px;
+  padding: 1.3rem 0.7rem;
+  color: white;
+  text-align: center;
+  overflow-wrap: anywhere;
+  --arc: var(--lime);
+}
+.meter[data-low="true"] {
+  --arc: #ff976a;
+}
+.meter > div {
+  position: relative;
+  width: min(100%, 122px);
+  margin: 0 auto 1rem;
+}
+.meter svg {
+  display: block;
+  width: 100%;
+}
+.meter circle {
+  fill: none;
+  stroke: #30332e;
+  stroke-width: 9;
+}
+.meter circle + circle {
+  stroke: var(--arc);
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 0.55s ease;
+  animation: fill-ring 0.7s ease;
+}
+@keyframes fill-ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+.meter path {
+  stroke: white;
+  stroke-width: 2.5;
+}
+.meter strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 1.19rem Block;
+  color: var(--arc);
+}
+.work .meter small {
+  color: #cdcec9;
+}
+.error p {
+  margin: 0.8rem 0;
+}
+@media (max-width: 760px) {
+  .score {
+    grid-template-columns: 1fr 1fr;
+  }
+  .meters {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+  .meter {
+    font-size: 0.82rem;
+    padding: 1rem 0.45rem;
+  }
+  .meter strong {
+    font-size: 1rem;
+  }
+  .work[data-step="6"] .options button,
+  .options button {
+    font-size: 0.87rem;
+    padding: 0.65rem;
+    gap: 0.45rem;
+  }
+  .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dial {
+    padding: 0.3rem;
+  }
+  .dial input {
+    font-size: 1.6rem;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  body,
+  button:enabled,
+  a,
+  summary,
+  select,
+  .upload input {
+    cursor:
+      url("/assets/peace.svg") 10 3,
+      pointer;
+  }
+  .meeting button {
+    cursor: grab;
+  }
+  .meeting .stretch {
+    cursor: ns-resize;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .work,
+  dialog[open] {
+    animation: enter 0.33s cubic-bezier(0.2, 0.75, 0.2, 1);
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .trio > *,
+    .meters,
+    .results aside {
+      animation: float-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+    @keyframes float-in {
+      from {
+        opacity: 0.65;
+        translate: 0 22px;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+    .pre,
+    .face {
+      animation: drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 85vh;
+    }
+    @keyframes drift {
+      from {
+        translate: 0 0;
+      }
+      to {
+        translate: 0 54px;
+      }
+    }
+  }
+}
+.date-dialog table,
+.date-dialog .rdp-day,
+.date-dialog .rdp-weekday,
+.inspect table {
+  color: var(--ink);
+}
+.date-dialog .rdp-weekday {
+  opacity: 0.8;
+}
+.date-dialog .rdp-day_button:disabled {
+  opacity: 0.42;
+}
+.work .meeting[data-kind="Lab"] button {
+  color: var(--lime);
+}
+.work .inspect .alternatives button.flag,
+.work .inspect .alternatives button.flag small {
+  color: var(--ink);
 }

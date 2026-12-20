@@ -23,6 +23,7 @@ import {
   plan,
 } from "../lib/plan.mjs";
 import { hidden, reviewGrid } from "../lib/choices.mjs";
+import { Wheel, Commute, Gauge, DateField } from "./controls";
 import Review from "./review";
 import Manual, { conflict, weekDays, breakRows } from "./manual";
 import { types } from "../lib/extraction/subjects.mjs";
@@ -71,7 +72,6 @@ const active = (s) =>
       (!r.batch || r.batch === s.batch || s.batch === "*") &&
       (!r.minor || r.minor === s.minor || s.minor === "*"),
   );
-const order = (a, b) => a.day - b.day || a.start.localeCompare(b.start);
 const kinds = {
   holiday: "College closed",
   must: "Must attend",
@@ -162,7 +162,7 @@ function Curve() {
           if (e.isPrimary && e.currentTarget.hasPointerCapture(e.pointerId))
             drag(e);
         }}
-        aria-label="A playful curve of pleasure against attendance, peaking at 75%"
+        aria-label="A playful curve of peace against attendance, peaking at 75%"
         role="img"
       >
         <defs>
@@ -197,7 +197,7 @@ function Curve() {
           fontSize="21"
           fill="#101111"
         >
-          <text transform="translate(30,173) rotate(-90)">Pleasure</text>
+          <text transform="translate(30,173) rotate(-90)">Peace</text>
           <text x="254" y="338">
             Attendance (%)
           </text>
@@ -223,7 +223,7 @@ function Curve() {
               Maximum
             </text>
             <text x="165" y="138">
-              pleasure
+              peace
             </text>
             <path
               d="M110 145Q155 142 217 147"
@@ -305,7 +305,7 @@ function Wave() {
         d="M0 26C260 107 428 -33 751 17S1160 -25 1440 30V64H0Z"
       />
       <path
-        fill="#e9ffcf"
+        fill="#afff2c"
         d="M0 32C260 113 428 -27 751 23S1160 -19 1440 36V64H0Z"
       />
     </svg>
@@ -436,7 +436,6 @@ function Options({ label, value, values, set }) {
     </fieldset>
   );
 }
-const sortedRows = (rr) => rr.slice().sort(order);
 function Edit({
   row,
   save,
@@ -877,62 +876,18 @@ function Subjects({ s, update, edit, children }) {
     </>
   );
 }
-function Week({ s, update, edit }) {
-  const rows = sortedRows(active(s));
+function Week({ s, update, edit, open }) {
+  const rows = active(s);
   return (
     <>
-      <div className="line">
-        <div>
-          <b>{rows.length} sessions per full week</b>
-          <p className="hint">
-            Select a session to edit its time, type or units. A two-hour lab may
-            count once or twice.
-          </p>
-        </div>
-        <button className="secondary" onClick={() => edit(null)}>
-          <Plus size={17} />
-          Add class
-        </button>
-      </div>
-      <div className="week">
-        {days.map(
-          (day, i) =>
-            weekDays(s).includes(i) && (
-              <div key={day}>
-                <b>{day}</b>
-                <div className="lessons">
-                  {rows
-                    .filter((r) => r.day === i)
-                    .map((r, j) => (
-                      <button
-                        key={j}
-                        onClick={() => edit(r)}
-                        className={r.policy}
-                      >
-                        <strong>{r.name}</strong>
-                        <small>
-                          {r.start} – {r.end}
-                        </small>
-                        <small>
-                          {r.type} ·{" "}
-                          {r.policy === "count"
-                            ? r.units + " unit" + (+r.units === 1 ? "" : "s")
-                            : r.policy === "ignore"
-                              ? "Optional"
-                              : "Required"}
-                        </small>
-                      </button>
-                    ))}
-                  {!rows.some((r) => r.day === i) && (
-                    <button className="empty" onClick={() => edit(null, i)}>
-                      + Add
-                    </button>
-                  )}
-                </div>
-              </div>
-            ),
-        )}
-      </div>
+      <Manual
+        s={s}
+        sessions={rows}
+        update={update}
+        edit={edit}
+        create={(row) => open({ old: null, row })}
+        onBreak={(period, row) => open({ period, startBreak: true, row })}
+      />
       {weekDays(s).includes(5) && (
         <Field
           label={
@@ -957,16 +912,17 @@ function Week({ s, update, edit }) {
 }
 function Rules({ s, update }) {
   const fields = uniq(active(s).flatMap((c) => groups(c, s)));
-  const number = (k, l) => (
-    <Field label={l}>
-      <input
-        type="number"
-        min="0"
-        max="100"
+  const number = (k, label) => (
+    <div className="target-control">
+      <b>{label}</b>
+      <Wheel
+        label={label}
         value={s[k]}
-        onChange={(e) => update({ [k]: e.target.value })}
+        max={100}
+        unit="%"
+        change={(v) => update({ [k]: v })}
       />
-    </Field>
+    </div>
   );
   return (
     <>
@@ -1037,16 +993,12 @@ function Rules({ s, update }) {
       )}
       <div className="pair">
         {["start", "end"].map((k) => (
-          <Field
+          <DateField
             key={k}
             label={k === "start" ? "Plan from" : "Last teaching day"}
-          >
-            <input
-              type="date"
-              value={s[k]}
-              onChange={(e) => update({ [k]: e.target.value, pins: {} })}
-            />
-          </Field>
+            value={s[k]}
+            change={(v) => update({ [k]: v, pins: {} })}
+          />
         ))}
       </div>
       <p className="hint">
@@ -1123,23 +1075,20 @@ function Dates({ s, update }) {
   const dateInputs = (e, set) => (
     <div className="pair">
       {["from", "to"].map((k) => (
-        <Field key={k} label={k === "from" ? "From" : "Through"}>
-          <input
-            type="date"
-            min={s.start}
-            max={s.end}
-            value={e[k]}
-            onChange={(a) =>
-              set({
-                ...e,
-                [k]: a.target.value,
-                ...(k === "from" && a.target.value > e.to
-                  ? { to: a.target.value }
-                  : {}),
-              })
-            }
-          />
-        </Field>
+        <DateField
+          key={k}
+          label={k === "from" ? "From" : "Through"}
+          min={k === "from" ? s.start : e.from}
+          max={s.end}
+          value={e[k]}
+          change={(v) =>
+            set({
+              ...e,
+              [k]: v,
+              ...(k === "from" && v > e.to ? { to: v } : {}),
+            })
+          }
+        />
       ))}
     </div>
   );
@@ -1289,10 +1238,21 @@ function Dates({ s, update }) {
           <Field label="Club and event">
             <input
               placeholder="Team Arena · Sports Fest"
+              list="fest-list"
               value={club.name}
               onChange={(e) => setClub({ ...club, name: e.target.value })}
             />
           </Field>
+          <datalist id="fest-list">
+            {[
+              "CHI-YESI",
+              "IE Race to 27",
+              "Team Arena",
+              "Chungunu Festival",
+            ].map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
           <Options
             label="Does college give you attendance for it?"
             values={{ credit: "Yes, confirmed", absent: "No / pending" }}
@@ -1379,6 +1339,16 @@ function Calendar({ s, result, update, go, busy }) {
     month = d.date.slice(0, 7),
     dates = timeline.filter((t) => t.date.startsWith(month));
   const off = timeline.filter((t) => ["Off", "Pinned"].includes(t.status));
+  const pinned = off.filter((t) => t.status === "Pinned").length;
+  const travel = (count) => {
+    const mins = Math.round(count * 2 * s.commute);
+    return [
+      mins >= 60 ? Math.floor(mins / 60) + "h" : "",
+      mins % 60 || !mins ? (mins % 60) + "m" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
   const months = uniq(timeline.map((t) => t.date.slice(0, 7)));
   const move = (i) => {
     const t = timeline.find((t) =>
@@ -1420,16 +1390,27 @@ function Calendar({ s, result, update, go, busy }) {
         <div className="error" role="alert">
           Targets can’t be met under this plan. {failures.join(". ")}. Check
           pinned leave, events and attendance records.
+          <p>
+            If you were ill, ask your department how to submit genuine medical
+            documentation. Proxy attendance and generated certificates don’t
+            count in this plan.
+          </p>
+          <div className="actions">
+            <button className="secondary" onClick={() => go(4)}>
+              Review records
+            </button>
+            <button className="secondary" onClick={() => go(5)}>
+              Check events
+            </button>
+          </div>
         </div>
       ) : (
         <div className="score">
           {[
             [off.length, "leave days"],
             [longest, "days in longest break"],
-            [
-              +((off.length * s.commute) / 30).toFixed(1) + " h",
-              "commute saved",
-            ],
+            [travel(pinned), "commute saved · pinned"],
+            [travel(off.length), "commute saved · full plan"],
           ].map(([a, b]) => (
             <div key={b}>
               <strong>{a}</strong>
@@ -1441,7 +1422,8 @@ function Calendar({ s, result, update, go, busy }) {
       <p className="hint">
         Select any teaching day to move leave or lock attendance. Projections
         assume you attend every other scheduled class. Saved travel is
-        round-trip time on leave days.
+        round-trip time on leave days. Unpinned days can still be suggested.
+        Choose “I’ll attend” to keep a day clear of suggestions.
       </p>
       <div className="results">
         <div>
@@ -1570,16 +1552,11 @@ function Calendar({ s, result, update, go, busy }) {
             : "Cumulative"}{" "}
           · Select a date to see its checkpoint.
         </p>
-        {w.totals.map((t) => (
-          <div className="line item" key={t.name}>
-            <b>{t.name}</b>
-            <span>
-              {t.total - t.missed}/{t.total} ·{" "}
-              <b>{((100 * (t.total - t.missed)) / t.total).toFixed(1)}%</b>
-              <small>Target {t.target}%</small>
-            </span>
-          </div>
-        ))}
+        <div className="meters">
+          {w.totals.map((t) => (
+            <Gauge key={t.name} t={t} />
+          ))}
+        </div>
       </section>
       <div className="actions">
         <button className="secondary" onClick={() => go(3)}>
@@ -1691,7 +1668,7 @@ export default function Page() {
     }
     warn("");
     setStep(n);
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
   function update(patch) {
     set((prev) => ({
@@ -1964,7 +1941,7 @@ export default function Page() {
         </nav>
       </header>
       <div className="desk">
-        <main className="work">
+        <main key={step} className="work" data-step={step}>
           <div className="track">
             {steps.map((t, i) => (
               <button
@@ -2096,7 +2073,7 @@ export default function Page() {
               </Subjects>
             </>
           )}
-          {step === 3 && <Week {...{ s, update, edit }} />}
+          {step === 3 && <Week {...{ s, update, edit, open }} />}
           {step === 3 && s.imported && (
             <label className="check">
               <input
@@ -2123,15 +2100,11 @@ export default function Page() {
                 value={s.style}
                 set={(style) => update({ style })}
               />
-              <Field label="How long does it take to get to college, one way? (minutes)">
-                <input
-                  type="number"
-                  min={0}
-                  max={600}
-                  value={s.commute}
-                  onChange={(e) => update({ commute: e.target.value })}
-                />
-              </Field>
+              <b>How long is your one-way commute?</b>
+              <Commute
+                value={+s.commute}
+                change={(commute) => update({ commute })}
+              />
               <p className="hint">
                 Longer commutes give more weight to skipping light days.
                 Building a plan saves it in this browser and replaces the
