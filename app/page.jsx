@@ -12,7 +12,8 @@ import {
   Trash2,
   Share2,
 } from "lucide-react";
-import { entry, readFile } from "../lib/read.mjs";
+import { entry } from "../lib/extraction/subjects.mjs";
+const readFile = async (...args) => (await import("../lib/read.mjs")).readFile(...args);
 import {
   days,
   add,
@@ -36,7 +37,8 @@ import Select from "./select";
 import { Wheel, Commute, Gauge, DateField } from "./controls";
 import Review from "./review";
 import Manual, { conflict, weekDays, breakRows } from "./manual";
-import ShareModal from "./share-modal";
+import dynamic from "next/dynamic";
+const ShareModal = dynamic(() => import("./share-modal"));
 import { types } from "../lib/extraction/subjects.mjs";
 import india from "../lib/india.json";
 
