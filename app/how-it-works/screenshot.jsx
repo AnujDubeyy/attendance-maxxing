@@ -1,17 +1,18 @@
 "use client";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { Maximize2, X } from "lucide-react";
 
 export default function Screenshot({ id, label, alt, size }) {
   const dialog = useRef(null);
+  const [opened, setOpened] = useState(false);
   const shot = (
     <Image
       src={`/guide/${id}.webp`}
       alt={alt}
       width={size[0]}
       height={size[1]}
-      unoptimized
+      sizes="(max-width: 900px) 84vw, 45vw"
     />
   );
   return (
@@ -21,7 +22,7 @@ export default function Screenshot({ id, label, alt, size }) {
         className="guide-shot"
         aria-label={`Enlarge ${label} screenshot`}
         aria-haspopup="dialog"
-        onClick={() => dialog.current.showModal()}
+        onClick={() => { setOpened(true); dialog.current.showModal(); }}
       >
         {shot}
         <span>
@@ -46,7 +47,7 @@ export default function Screenshot({ id, label, alt, size }) {
           </button>
         </div>
         <div className="guide-detail" tabIndex={0}>
-          {shot}
+          {opened && <Image src={`/guide/${id}.webp`} alt={alt} width={size[0]} height={size[1]} unoptimized />}
         </div>
       </dialog>
     </>
