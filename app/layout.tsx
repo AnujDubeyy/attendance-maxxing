@@ -9,6 +9,7 @@ export const metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head><link rel="preload" href="/assets/bowlby-one-sc-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /></head>
       <body>{children}</body>
     </html>
   );
