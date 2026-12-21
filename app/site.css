@@ -638,3 +638,93 @@ body:has(.guide-view[open]) {
     @keyframes wordmark-in { from { clip-path: inset(0 0 75% 0); translate: 0 .55em; } to { clip-path: inset(0); translate: 0; } }
   }
 }
+
+/* Responsive layout: keep wide timetable content inside its own scroll area. */
+@media (max-width: 1024px) {
+  .wrap { width: min(92%, 1330px); }
+  .hero > *, .guide-row > *, .contact-main > *, .results > *,
+  .work, .work .block, .work .field, .work .record, .share-card > * { min-width: 0; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 4.5rem; padding: 3rem 0 6rem; }
+  .hero h1 { font-size: clamp(2.25rem, 9vw, 5.5rem); }
+  .hero .paper { width: min(84%, 490px); margin: 0 auto; }
+  .hero .face { right: -5%; }
+  .hero .joke { font-size: clamp(1rem, 3vw, 1.55rem); }
+  .split-title > span { animation: none; translate: none; }
+  .top { gap: 1rem; }
+  .top nav { flex-wrap: wrap; justify-content: flex-end; }
+  .table-scroll, .week-scroll { width: 100%; max-width: 100%; overscroll-behavior-inline: contain; }
+  .week-inner { min-width: 818px; }
+  .work .grid { margin-inline: 0; }
+  .collection-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .collection-card { aspect-ratio: 1.45; }
+  .collection-card h3 { font-size: clamp(1.8rem,4.1vw,3.2rem); }
+  .footer-mail strong { min-width: 0; overflow-wrap: anywhere; }
+  dialog { max-width: calc(100% - 24px); max-height: 90dvh; overflow: auto; }
+  .guide-shot, .guide-text { min-width: 0; }
+}
+@media (max-width: 767px) {
+  /* Hide only the header brand, not exported share-card branding. */
+  .top > .home-logo, .top > a:has(.site-logo) { display: none; }
+  .top { min-height: 64px; justify-content: flex-end; padding-block: .5rem; }
+  .top nav { width: 100%; gap: .45rem .9rem; }
+  .top nav a, .top nav button { min-height: 44px; display: inline-flex; align-items: center; }
+  .top nav .outline { padding: .55rem .8rem; }
+  .hero { padding-top: 1.8rem; gap: 3.8rem; }
+  .hero h1 { font-size: clamp(1.8rem, 10vw, 4.7rem); }
+  .hero h1 em { white-space: normal; }
+  .hero .pre { font-size: clamp(1.1rem, 5vw, 1.65rem); }
+  .hero .paper { width: 88%; }
+  .hero .joke { top: 104%; }
+  .actions { gap: .85rem; }
+  .actions > *, .bottom > *, .heading > * { max-width: 100%; }
+  .primary, .secondary, .outline, .options button, .select-trigger, .week-tools button, .stamps button { min-height: 44px; }
+  .field input, .field select, .select-trigger, .select-menu button { font-size: 16px; }
+  .select-menu { max-height: min(260px, 45dvh); }
+  .track button { min-width: 0; min-height: 32px; }
+  .upload { padding: 2.5rem .8rem; }
+  .work .block, .work .suggestions { padding: .75rem; }
+  .work h2 { font-size: clamp(1.65rem, 7vw, 2.6rem); overflow-wrap: anywhere; }
+  .work .grid { gap: 3px; }
+  .grid button { min-width: 0; overflow-wrap: anywhere; padding: 2px; }
+  .grid button small { font-size: clamp(.55rem, 2vw, .73rem); }
+  .cloud-line, .share-card-foot { flex-wrap: wrap; }
+  .cloud-prompt, .cloud-line, .share-cta { padding: 1rem; }
+  .share-dialog, .share-card { padding: .85rem; }
+  .share-card-top { flex-wrap: wrap; }
+  .share-brand-logo { max-width: 100%; object-fit: contain; }
+  .collection-grid { grid-template-columns: minmax(0,1fr); }
+  .collection-card { aspect-ratio: 1.6; }
+  .collection-card h3 { font-size: clamp(2rem, 7.3vw, 3.8rem); }
+  .collection-card p { font-size: clamp(1.5rem, 5.5vw, 2.6rem); }
+  .collection-feature { min-height: 190px; padding: 1rem; }
+  .collection-feature h2 { font-size: clamp(2rem, 8vw, 3.8rem); }
+  .collection-label h2 { width: auto; font-size: clamp(1.9rem, 8vw, 3.5rem); animation: none; }
+  .collection-label::after { animation: none; }
+  .footer-mail { align-items: center; grid-template-columns: minmax(0,1fr) auto; }
+  .footer-mail strong { font-size: clamp(1.15rem, 5.5vw, 2.6rem); }
+  .footer-links { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .footer-links nav { align-items: flex-start; }
+  .footer-links nav > * { text-align: left; overflow-wrap: anywhere; }
+  .footer-lockup { padding-bottom: 6vw; }
+  .footer-lockup span { font-size: clamp(1rem, 5.5vw, 2rem); }
+  .footer-lockup svg { animation: none; }
+  .guide-intro h1, .contact-main h1 { font-size: clamp(2rem, 9vw, 4rem); }
+  .guide-shot { padding: 2.5rem 6%; }
+  .email-line a { overflow-wrap: anywhere; min-width: 0; }
+}
+@media (max-width: 420px) {
+  .work[data-step="6"] .options, .work[data-step="4"] .options:has(button:nth-child(4)), .work .options { grid-template-columns: minmax(0,1fr); }
+  .work .bottom { align-items: stretch; }
+  .work .bottom .primary { flex: 1 1 100%; }
+  .score > div { padding-inline: .3rem; }
+  .account-card { padding: 1.1rem; }
+  .share-toolbar { gap: .6rem; }
+  .top nav { gap: .35rem .65rem; font-size: .78rem; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .curve { touch-action: pan-y; }
+  .guide-shot:hover img { transform: none; }
+  .primary:hover, .work .grid button:hover, .options button:hover { translate: none; transform: none; }
+  .top .roll > span:first-child { transform: none; }
+  .top .roll > span + span { transform: translateY(110%); }
+}
