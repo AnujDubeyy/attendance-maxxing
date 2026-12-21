@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -6,6 +9,24 @@ const products = [
   { title: "Internship", portrait: "kanye", line: "Get hired." },
   { title: "Lab", portrait: "tyler", line: "Ace the viva." },
 ];
+
+function ProductArrow({ title }) {
+  const [visible, setVisible] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function announce() {
+    clearTimeout(timer.current);
+    setVisible(true);
+    timer.current = setTimeout(() => setVisible(false), 2000);
+  }
+  return (
+    <button type="button" className="product-arrow" onClick={announce}
+      aria-label={title + " Maxxing availability"} data-visible={visible}>
+      <ArrowUpRight aria-hidden="true" />
+      <span role="status">{visible ? "comming soon" : ""}</span>
+    </button>
+  );
+}
 
 export default function PosterGallery() {
   return (
@@ -20,8 +41,9 @@ export default function PosterGallery() {
           {products.map(({title, portrait, line}) => (
             <article key={title} className={'collection-card ' + portrait}>
               <Image src={'/brand/' + portrait + '.webp'} alt="" fill unoptimized />
+              <Image className="hover-portrait" src={'/brand/' + portrait + '-hover.webp'} alt="" fill unoptimized />
               <h3>{title} <em>maxxing</em></h3>
-              <ArrowUpRight aria-hidden="true" />
+              <ProductArrow title={title} />
               <p>{line}</p>
             </article>
           ))}

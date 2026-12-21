@@ -78,6 +78,7 @@ export function SiteFooter({ onStart }) {
             <ArrowUpRight size={20} aria-hidden="true" />
           </a>
           <nav aria-label="Footer">
+            <a href="https://github.com/AnujDubeyy/attendance-maxxing">wanna contribute??</a>
             <Link href="/">Home</Link>
             <Link href="/how-it-works">How it works</Link>
           </nav>

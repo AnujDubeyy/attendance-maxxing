@@ -667,7 +667,7 @@ body:has(.guide-view[open]) {
   }
 }
 
-.hero .pre, .hero .joke {
+.hero .pre {
   font-family: Block, sans-serif;
   text-transform: uppercase;
   transform: none;
@@ -714,11 +714,26 @@ body:has(.guide-view[open]) {
 .collection-card h3,.collection-card p,.collection-card svg { position: relative; z-index: 1; }
 .collection-card h3 { font-size: clamp(2.45rem,4.4vw,5.4rem); }
 .collection-card p { font-size: clamp(1.75rem,3.2vw,4rem); }
-.collection-card svg { position: absolute; top: 5%; right: 3%; width: 10%; height: auto; color: var(--type); background: var(--paper); }
+.collection-card .hover-portrait { opacity: 0; }
+.collection-card::after { pointer-events: none; }
+.product-arrow {
+  position: absolute; z-index: 2; top: 5%; right: 3%;
+  display: grid; place-items: center; min-width: 44px; min-height: 44px;
+  width: 10%; border: 0; padding: 0; cursor: pointer;
+  background: var(--paper); color: var(--type);
+}
+.product-arrow svg { width: 100%; height: auto; }
+.product-arrow[data-visible="true"] {
+  width: auto; padding: .45em .75em; background: var(--accent); color: black;
+  border: 2px solid black; font: 400 clamp(1rem,1.8vw,1.6rem)/1.1 Anton,sans-serif;
+}
+.product-arrow[data-visible="true"] svg { display: none; }
+.product-arrow:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 @media (hover:hover) {
   .collection-card:hover { background: var(--type); color: var(--paper); }
-  .collection-card:hover img { filter: invert(1); }
-  .collection-card:hover svg { color: var(--paper); background: var(--type); }
+  .collection-card:hover img:first-child { opacity: 0; }
+  .collection-card:hover .hover-portrait { opacity: 1; }
+  .collection-card:hover .product-arrow[data-visible="false"] { color: var(--paper); background: var(--type); }
 }
 @media (max-width: 650px) { .collection-grid { grid-template-columns: 1fr; } }
 @keyframes coming-label-travel {
