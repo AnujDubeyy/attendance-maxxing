@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 
 import PosterGallery from "./poster-gallery";
-import FooterSignature from "./footer-signature";
 
 export const email = "nangabhaalu@gmail.com";
 
@@ -66,17 +65,12 @@ export function SiteFooter({ onStart }) {
   return (
     <footer className="site-footer">
       <div className="wrap">
-        <div className="foot-info">
-          <h2>
-            LET’S
-            <br />
-            TALK<span>.</span>
-          </h2>
-          <a className="footer-contact" href={`mailto:${email}`}>
-            <span>Feedback &amp; support</span>
-            <strong>{email}</strong>
-            <ArrowUpRight size={20} aria-hidden="true" />
-          </a>
+        <a className="footer-mail" href={`mailto:${email}`}>
+          <span>Feedback &amp; support</span>
+          <strong>{email}</strong>
+          <ArrowUpRight aria-hidden="true" />
+        </a>
+        <div className="footer-links">
           <nav aria-label="Footer">
             <a href="https://github.com/AnujDubeyy/attendance-maxxing">wanna contribute??</a>
             <Link href="/">Home</Link>
@@ -107,7 +101,12 @@ export function SiteFooter({ onStart }) {
           </a>
         </div>
       </div>
-      <FooterSignature />
+      <div className="footer-lockup" aria-label="Attendance Maxxing" role="img">
+        <svg viewBox="0 0 1000 166" aria-hidden="true">
+          <text x="0" y="155" textLength="1000" lengthAdjust="spacingAndGlyphs">ATTENDANCE</text>
+        </svg>
+        <span aria-hidden="true">maxxing</span>
+      </div>
     </footer>
   );
 }
