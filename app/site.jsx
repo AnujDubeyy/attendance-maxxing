@@ -58,10 +58,7 @@ export function SiteHeader({ guide = false }) {
 
 export function ComingSoon() {
   return (
-    <>
-      <Image className="attendance-portrait" src="/brand/attendance-portrait.webp" alt="Attendance Maxxing with Frank Ocean in neon lime and black" width={1536} height={1024} unoptimized />
-      <PosterGallery />
-    </>
+    <PosterGallery />
   );
 }
 
