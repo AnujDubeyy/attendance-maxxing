@@ -756,3 +756,32 @@ body:has(.guide-view[open]) {
 }
 .explain h2 { opacity: 1; animation: none; }
 @media (hover:none) { .portrait-layer.alternate { display:none; } }
+
+/* Guide preview uses the very same locally hosted Block and Pop fonts as the planner. */
+.dates-preview {
+  display: block; width: 100%; max-width: none; min-width: 0;
+  text-align: left; color: var(--ink); background: var(--lime);
+  border: 1.5px solid var(--ink); border-radius: 10px;
+  box-shadow: 4px 5px var(--ink); padding: 4%;
+  font: 400 1rem/1.55 Pop, Arial, sans-serif;
+  container-type: inline-size; animation: none;
+}
+.dates-preview-heading {
+  display: block; font: 400 clamp(.8rem,3.4cqw,1.45rem)/1.15 Block;
+  letter-spacing: -.035em; text-transform: uppercase;
+}
+.dates-preview .hint { display: block; font-size: clamp(.65rem,2.2cqw,.95rem); margin: .55em 0 1em; }
+.dates-preview .pair { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2cqw; }
+.dates-preview .field { min-width: 0; font-size: clamp(.62rem,2.3cqw,1rem); margin: .5em 0; gap: .4em; }
+.dates-preview .block { display: block; padding: 3%; margin: 3% 0 0; border-radius: 10px; }
+.dates-preview :is(.select-trigger,.pick-date,.dates-input,.dates-file) {
+  min-height: 0; min-width: 0; padding: .65em .75em; font-size: inherit;
+  border-radius: 7px; gap: .4em;
+}
+.dates-preview .dates-input { display: block; border: 1.5px solid var(--ink); font-weight: 400; }
+.dates-preview .dates-file { display: flex; align-items: center; flex-wrap: wrap; padding-inline: 0; font-weight: 400; }
+.dates-file > span { background: var(--ink); color: var(--lime); padding: .35em .55em; border-radius: 4px; white-space: nowrap; }
+.dates-preview svg { width: 1em; height: 1em; flex: none; }
+.dates-preview .secondary { min-height: 0; padding: .55em .9em; font-size: clamp(.65rem,2.3cqw,.94rem); margin: .8em 0 0; }
+.guide-detail .dates-preview { max-width: 1050px; margin: 0 auto 6px; }
+.guide-shot > .dates-preview { align-self: center; position: static; width: 100%; height: auto; background: var(--lime); color: var(--ink); border-radius: 10px; display: block; }
