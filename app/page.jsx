@@ -10,6 +10,7 @@ import {
   Download,
   Pencil,
   Trash2,
+  Share2,
 } from "lucide-react";
 import { entry, readFile } from "../lib/read.mjs";
 import {
@@ -35,6 +36,7 @@ import Select from "./select";
 import { Wheel, Commute, Gauge, DateField } from "./controls";
 import Review from "./review";
 import Manual, { conflict, weekDays, breakRows } from "./manual";
+import ShareModal from "./share-modal";
 import { types } from "../lib/extraction/subjects.mjs";
 import india from "../lib/india.json";
 
@@ -1195,8 +1197,8 @@ function Dates({ s, update }) {
     <>
       <h3>College holidays</h3>
       <p className="hint">
-        Tick only dates your college closes. State suggestions come from Python
-        holidays 0.111 for 2025–30. Verify festival dates with your college.
+        Tick only dates your college closes. Verify festival dates with your
+        college.
       </p>
       <div className="pair">
         <Field label="India · state or territory">
@@ -1293,22 +1295,11 @@ function Dates({ s, update }) {
         <section className="block">
           <Field label="Club and event">
             <input
-              placeholder="Team Arena · Sports Fest"
-              list="fest-list"
+              placeholder="IEEEEEEEEE · Random ahh Event"
               value={club.name}
               onChange={(e) => setClub({ ...club, name: e.target.value })}
             />
           </Field>
-          <datalist id="fest-list">
-            {[
-              "CHI-YESI",
-              "IE Race to 27",
-              "Team Arena",
-              "Chungunu Festival",
-            ].map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
           <Options
             label="Does college give you attendance for it?"
             values={{ credit: "Yes, confirmed", absent: "No / pending" }}
@@ -1391,6 +1382,7 @@ function Calendar({ s, result, update, go, busy }) {
   const [selected, set] = useState(
     () => timeline.find((d) => d.status === "Off")?.date || timeline[0].date,
   );
+  const [shareOpen, setShareOpen] = useState(false);
   const d = timeline.find((d) => d.date === selected) || timeline[0],
     month = d.date.slice(0, 7),
     dates = timeline.filter((t) => t.date.startsWith(month));
@@ -1453,6 +1445,11 @@ function Calendar({ s, result, update, go, busy }) {
               ))}
             </details>
           )}
+          <p>
+            Use third-party sources now such as friends tell them to add a proxy
+            on this dates and u can also use this site for reference{" "}
+            https://medicalcertificategenerator.app/
+          </p>
           <div className="actions">
             {pinned > 0 && (
               <button className="plain" onClick={() => set(off[0].date)}>
@@ -1642,6 +1639,29 @@ function Calendar({ s, result, update, go, busy }) {
           </button>
         )}
       </div>
+      <section className="share-cta">
+        <div>
+          <h3>Share it with your friends</h3>
+          <p className="hint">
+            Turn your leave plan into a shareable card with your stats and
+            planned off dates.
+          </p>
+        </div>
+        <button className="primary" onClick={() => setShareOpen(true)}>
+          <Share2 size={18} />
+          Share leave plan
+        </button>
+      </section>
+      <ShareModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        s={s}
+        off={off}
+        pinned={pinned}
+        longest={longest}
+        travelText={travel(off.length)}
+        periodEnd={display(w.to)}
+      />
     </>
   );
 }

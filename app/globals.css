@@ -512,6 +512,23 @@ input[type="checkbox"] {
 }
 input[type="file"] {
   font-size: 0.9rem;
+  padding: 0.48rem 0.78rem;
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button {
+  background: var(--ink);
+  color: var(--lime);
+  border: none;
+  border-radius: 6px;
+  padding: 0.36rem 0.75rem;
+  margin-right: 0.75rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+input[type="file"]::file-selector-button:hover {
+  opacity: 0.85;
 }
 .check {
   gap: 0.8rem;
@@ -2044,3 +2061,213 @@ aside > p {
     font-size: 0.76rem;
   }
 }
+
+.share-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  padding: 1.35rem 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--lime);
+}
+.share-cta h3 {
+  margin: 0 0 0.25rem;
+}
+.share-cta .hint {
+  margin: 0;
+}
+.share-dialog {
+  width: min(640px, 95vw);
+  padding: 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  background: var(--lime);
+  color: var(--ink);
+}
+.share-dialog h3 {
+  margin: 0;
+}
+.share-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0;
+  font-weight: 600;
+}
+.share-theme-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--lime);
+  gap: 4px;
+}
+.share-theme-toggle button {
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.share-theme-toggle button.active {
+  background: var(--ink);
+  color: var(--lime);
+}
+.share-card {
+  border-radius: 22px;
+  border: 2px solid;
+  padding: 1.4rem 1.5rem;
+  display: grid;
+  gap: 1.15rem;
+}
+.share-card.is-dark {
+  background: var(--ink);
+  color: var(--lime);
+  border-color: var(--lime);
+  --card-box: transparent;
+  --card-border: var(--lime);
+  --card-muted: var(--lime);
+}
+.share-card.is-neon {
+  background: var(--lime);
+  color: var(--ink);
+  border-color: var(--ink);
+  --card-box: transparent;
+  --card-border: var(--ink);
+  --card-muted: var(--ink);
+}
+.share-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.share-brand-logo {
+  height: 40px;
+  width: auto;
+  display: block;
+}
+.share-target {
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.share-card.is-dark .share-target {
+  background: var(--lime);
+  color: var(--ink);
+}
+.share-card.is-neon .share-target {
+  background: var(--ink);
+  color: var(--lime);
+}
+.share-card-head {
+  display: grid;
+  gap: 0.2rem;
+}
+.share-card-head strong {
+  font-family: Block, Impact, sans-serif;
+  font-size: clamp(1.7rem, 4.5vw, 2.3rem);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+}
+.share-card-head span {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--card-muted);
+}
+.share-card-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.share-card-stats > div {
+  background: var(--card-box);
+  border: 1.5px solid var(--card-border);
+  border-radius: 14px;
+  padding: 0.85rem 0.9rem;
+  display: grid;
+  gap: 0.15rem;
+  align-content: start;
+}
+.share-card-stats strong {
+  font-family: Block, Impact, sans-serif;
+  font-size: clamp(1.2rem, 2.8vw, 1.65rem);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.share-card-stats span {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.share-card-stats small {
+  font-size: 0.72rem;
+  color: var(--card-muted);
+}
+.share-card-dates {
+  display: grid;
+  gap: 0.5rem;
+}
+.share-dates-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--card-muted);
+}
+.share-date-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.share-date-chips span {
+  background: var(--card-box);
+  border: 1.5px solid var(--card-border);
+  border-radius: 9px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.share-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.85rem;
+  border-top: 1.5px solid var(--card-border);
+  font-size: 0.8rem;
+}
+.share-card-foot span {
+  color: var(--card-muted);
+  font-weight: 600;
+}
+.share-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.15rem;
+}
+@media (max-width: 680px) {
+  .share-cta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .share-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .share-card-stats {
+    grid-template-columns: 1fr;
+  }
+  .share-actions .primary {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
