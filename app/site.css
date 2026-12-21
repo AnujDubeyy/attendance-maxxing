@@ -267,12 +267,6 @@ body:has(.split-title) {
 .guide-text {
   padding: clamp(1.5rem, 3.7vw, 3.75rem);
 }
-.guide-num {
-  display: inline-block;
-  font: 700 1.35rem/1.2 Pen;
-  color: var(--lime);
-  transform: rotate(-3deg);
-}
 .guide-row h2 {
   font-size: clamp(1.65rem, 2.55vw, 2.7rem);
   margin: 1rem 0;

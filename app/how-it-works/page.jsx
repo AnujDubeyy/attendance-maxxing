@@ -96,12 +96,9 @@ export default function Guide() {
             </a>
           ))}
         </nav>
-        {steps.map(({ id, label, title, body, note, alt, size }, i) => (
+        {steps.map(({ id, label, title, body, note, alt, size }) => (
           <article className="guide-row" key={id} id={id}>
             <div className="guide-text">
-              <span className="guide-num">
-                0{i + 1} / {label}
-              </span>
               <h2>{title}</h2>
               <p>{body}</p>
               <p>{note}</p>

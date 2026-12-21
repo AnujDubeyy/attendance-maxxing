@@ -11,10 +11,10 @@ export function Logo() {
     <picture className="site-logo">
       <source media="(max-width: 600px)" srcSet="/brand/at.webp" />
       <Image
-        src="/brand/attendance.webp"
+        src="/brand/attendance.png"
         alt="Attendance Maxxing"
-        width={630}
-        height={198}
+        width={2048}
+        height={682}
         loading="eager"
         unoptimized
       />
@@ -65,19 +65,19 @@ export function ComingSoon() {
         <div className="products">
           <div>
             <Image
-              src="/brand/internship.webp"
+              src="/brand/internship.png"
               alt="Internship Maxxing"
-              width={640}
-              height={202}
+              width={2048}
+              height={684}
               unoptimized
             />
           </div>
           <div>
             <Image
-              src="/brand/lab.webp"
+              src="/brand/lab.png"
               alt="Lab Maxxing"
-              width={488}
-              height={202}
+              width={1938}
+              height={811}
               unoptimized
             />
           </div>
