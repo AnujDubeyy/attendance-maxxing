@@ -663,10 +663,11 @@ body:has(.guide-view[open]) {
   .guide-shot, .guide-text { min-width: 0; }
 }
 @media (max-width: 767px) {
-  /* Hide only the header brand, not exported share-card branding. */
-  .top > .home-logo, .top > a:has(.site-logo) { display: none; }
-  .top { min-height: 64px; justify-content: flex-end; padding-block: .5rem; }
-  .top nav { width: 100%; gap: .45rem .9rem; }
+  /* Compact horizontal wordmark and aligned navigation. */
+  .top > .home-logo, .top > a:has(.site-logo) { display: block; flex: 0 0 72px; }
+  .top .site-logo, .top .site-logo img { width: 72px; height: 24px; object-fit: contain; }
+  .top { min-height: 72px; justify-content: space-between; padding-block: .5rem; gap: .65rem; }
+  .top nav { width: auto; flex: 1; flex-wrap: nowrap; gap: .45rem .65rem; }
   .top nav a, .top nav button { min-height: 44px; display: inline-flex; align-items: center; }
   .top nav .outline { padding: .55rem .8rem; }
   .hero { padding-top: 1.8rem; gap: 3.8rem; }
@@ -728,3 +729,30 @@ body:has(.guide-view[open]) {
   .top .roll > span:first-child { transform: none; }
   .top .roll > span + span { transform: translateY(110%); }
 }
+
+/* Mobile art direction and first-paint stability */
+.top .cloud-link { display: inline-flex; align-items: center; }
+@media (max-width:767px) {
+  .top nav:has(.cloud-link) { gap: clamp(5px,1.6vw,12px); font-size: clamp(.66rem,2.8vw,.85rem); }
+  .top nav .outline { padding-inline: .65rem; }
+  .top nav .roll { line-height: 1.4; }
+  .hero { padding-top: 1.3rem; gap: 2.8rem; padding-bottom: 4.8rem; }
+  .hero h1 { font-size: clamp(1.9rem,12.1vw,5.4rem); line-height: .99; }
+  .hero .copy p { margin: 1.15rem 0; max-width: 34ch; }
+  .hero .copy .actions { gap: .8rem; }
+  .hero .copy .primary { flex: 1 1 100%; justify-content: center; }
+  .hero .copy .plain { min-height: 44px; margin-inline: auto; }
+  .hero .paper { width: 94%; }
+  .hero .face { right: -3%; width: 19%; }
+  .hero .pre { margin-bottom: .55rem; }
+  .hero .split-title > span > span { animation: none; }
+  .wave path { animation: none; }
+  .guide-text, .guide-shot, .products > div, .coming h2, .guide-end, .explain h2, .trio > *, .meters, .results aside, .pre, .face { animation: none; }
+}
+@media (max-width:359px) {
+  .top > .home-logo, .top > a:has(.site-logo) { flex-basis: 54px; }
+  .top .site-logo, .top .site-logo img { width: 54px; height: 18px; }
+  .top nav .outline { padding-inline: .4rem; }
+}
+.explain h2 { opacity: 1; animation: none; }
+@media (hover:none) { .portrait-layer.alternate { display:none; } }
