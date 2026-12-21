@@ -28,6 +28,23 @@ function ProductArrow({ title }) {
   );
 }
 
+function PortraitLayer({ title, portrait, line, alternate = false }) {
+  return (
+    <div className={'portrait-layer' + (alternate ? ' alternate' : '')} aria-hidden={alternate || undefined}>
+      <Image src={'/brand/' + portrait + (alternate ? '-hover.webp' : '.webp')} alt="" fill unoptimized />
+      <h3>{title} <em>maxxing</em></h3>
+      <p>{line}</p>
+    </div>
+  );
+}
+
+function setRevealOrigin(event) {
+  const card = event.currentTarget;
+  const bounds = card.getBoundingClientRect();
+  card.style.setProperty('--entry-x', (event.clientX - bounds.left) + 'px');
+  card.style.setProperty('--entry-y', (event.clientY - bounds.top) + 'px');
+}
+
 export default function PosterGallery() {
   return (
     <div className="collection">
@@ -38,13 +55,12 @@ export default function PosterGallery() {
       <section aria-labelledby="collection-heading">
         <div className="collection-label"><h2 id="collection-heading">Coming soon</h2></div>
         <div className="collection-grid">
-          {products.map(({title, portrait, line}) => (
-            <article key={title} className={'collection-card ' + portrait}>
-              <Image src={'/brand/' + portrait + '.webp'} alt="" fill unoptimized />
-              <Image className="hover-portrait" src={'/brand/' + portrait + '-hover.webp'} alt="" fill unoptimized />
-              <h3>{title} <em>maxxing</em></h3>
-              <ProductArrow title={title} />
-              <p>{line}</p>
+          {products.map(product => (
+            <article key={product.portrait} className={'collection-card ' + product.portrait}
+              onPointerEnter={setRevealOrigin}>
+              <PortraitLayer {...product} />
+              <PortraitLayer {...product} alternate />
+              <ProductArrow title={product.title} />
             </article>
           ))}
         </div>

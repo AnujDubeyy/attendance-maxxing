@@ -67,7 +67,8 @@ export default function FooterSignature() {
 
   return (
     <div className="footer-signature" ref={stage}>
-      <Image src="/brand/attendance.png" alt="Attendance Maxxing" width={2048} height={682} unoptimized />
+      <Image src="/brand/attendance.png" alt="Attendance" width={2048} height={682} unoptimized />
+      <span className="signature-tag">maxxing</span>
     </div>
   );
 }
