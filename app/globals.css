@@ -1,26 +1,32 @@
 @font-face {
+  font-display: swap;
   font-family: Block;
   src: url("/assets/bowlby-one-sc-latin-400-normal.woff2");
 }
 @font-face {
+  font-display: swap;
   font-family: Logo;
   src: url("/assets/shrikhand-latin-400-normal.woff2");
 }
 @font-face {
+  font-display: swap;
   font-family: Pen;
   src: url("/assets/kalam-latin-700-normal.woff2");
   font-weight: 100 900;
 }
 @font-face {
+  font-display: swap;
   font-family: Pop;
   src: url("/assets/poppins-latin-400-normal.woff2");
 }
 @font-face {
+  font-display: swap;
   font-family: Pop;
   src: url("/assets/poppins-latin-600-normal.woff2");
   font-weight: 500 700;
 }
 @font-face {
+  font-display: swap;
   font-family: Pop;
   src: url("/assets/poppins-latin-800-normal.woff2");
   font-weight: 800 900;
