@@ -31,7 +31,7 @@ function ProductArrow({ title }) {
 function PortraitLayer({ title, portrait, line, alternate = false }) {
   return (
     <div className={'portrait-layer' + (alternate ? ' alternate' : '')} aria-hidden={alternate || undefined}>
-      <Image src={'/brand/' + portrait + (alternate ? '-hover.webp' : '.webp')} alt="" fill unoptimized />
+      <Image src={'/brand/' + portrait + (alternate ? '-hover.webp' : '.webp')} alt="" fill sizes="(max-width: 767px) 100vw, 50vw" />
       <h3>{title} <em>maxxing</em></h3>
       <p>{line}</p>
     </div>
@@ -49,7 +49,7 @@ export default function PosterGallery() {
   return (
     <div className="collection">
       <Link className="collection-feature" href="/how-it-works">
-        <Image src="/brand/frank.webp" alt="" width={451} height={679} unoptimized />
+        <Image src="/brand/frank.webp" alt="" width={451} height={679} sizes="(max-width: 767px) 47vw, 47vw" />
         <div><h2>Attendance <em>maxxing</em></h2><span>How it works ↗</span></div>
       </Link>
       <section aria-labelledby="collection-heading">
