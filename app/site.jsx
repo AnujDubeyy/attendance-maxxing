@@ -40,8 +40,8 @@ export function SiteHeader({ guide = false }) {
       </Link>
       <nav>
         {guide ? (
-          <Link href="/contact">
-            <Roll>Contact</Roll>
+          <Link href="/">
+            <Roll>Home</Roll>
           </Link>
         ) : (
           <Link href="/how-it-works">
@@ -80,7 +80,6 @@ export function SiteFooter({ onStart }) {
           <nav aria-label="Footer">
             <Link href="/">Home</Link>
             <Link href="/how-it-works">How it works</Link>
-            <Link href="/contact">Contact</Link>
           </nav>
           <nav aria-label="Planner">
             {onStart ? (

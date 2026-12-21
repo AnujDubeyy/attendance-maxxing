@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import Image from "next/image";
+import { useEffect, useRef } from "react";
 
 export default function FooterSignature() {
   const stage = useRef(null);
-  const arc = useId();
+
 
   useEffect(() => {
     const el = stage.current;
@@ -30,9 +31,7 @@ export default function FooterSignature() {
           ? 0
           : Math.min(1, distanceToEnd / range, 1 - reveal * 0.35);
       const nameTravel = Math.min(220, rect.height * 0.72);
-      const globeTravel = Math.min(320, rect.height * 0.98);
       el.style.setProperty("--signature-shift", `${remaining * nameTravel}px`);
-      el.style.setProperty("--globe-shift", `${remaining * globeTravel}px`);
       el.style.setProperty("--signature-scale", String(1 - remaining * 0.095));
       const curtain = motion.matches
         ? 0
@@ -68,42 +67,7 @@ export default function FooterSignature() {
 
   return (
     <div className="footer-signature" ref={stage}>
-      <svg
-        className="footer-wordmark"
-        viewBox="0 0 1200 258"
-        role="img"
-        aria-label="ATTENDANCE MAXXING"
-      >
-        <defs>
-          <path id={arc} d="M 10 232 Q 600 200 1190 232" />
-        </defs>
-        <text textLength="1180" lengthAdjust="spacingAndGlyphs">
-          <textPath href={`#${arc}`} startOffset="50%" textAnchor="middle">
-            ATTENDANCE MAXXING
-          </textPath>
-        </text>
-      </svg>
-      <svg
-        className="footer-wireframe"
-        viewBox="0 0 1200 142"
-        fill="none"
-        aria-hidden="true"
-      >
-        <g
-          stroke="currentColor"
-          strokeWidth="2"
-          vectorEffect="non-scaling-stroke"
-        >
-          <path d="M 20 142 Q 600 -140 1180 142" />
-          <path d="M 195 142 Q 600 -140 1005 142" />
-          <path d="M 360 142 Q 600 -140 840 142" />
-          <path d="M 520 142 Q 600 -140 680 142" />
-          <path d="M 600 1 V 142" />
-          <path d="M 170 78 Q 600 145 1030 78" />
-          <path d="M 52 127 Q 600 175 1148 127" />
-          <path d="M 370 27 Q 600 65 830 27" />
-        </g>
-      </svg>
+      <Image src="/brand/attendance.png" alt="Attendance Maxxing" width={2048} height={682} unoptimized />
     </div>
   );
 }

@@ -1,6 +1,14 @@
 # Attendance Maxxing
 
-Import a weekly timetable, confirm your classes and plan days off around your attendance targets. The academic calendar is optional. There is no college-specific template to choose.
+Attendance Maxxing turns a weekly college timetable into a leave plan. Set an attendance target, pick the breaks you want, and see how taking a day off changes each subject’s forecast.
+
+## Try a plan
+
+1. Import the [sample timetable](public/example.pdf), upload your own timetable, or build a week manually.
+2. Review the detected periods, select your batch and minor, and set the attendance units for lectures and labs.
+3. Enter teaching dates, holidays, attendance so far and target percentages. Pin a day off or mark a day you’ll attend to recalculate the plan.
+
+The basic planner runs without an account or API keys. Local OCR handles scans. Supabase account saves and hosted vision providers are optional.
 
 ## Run locally
 
@@ -62,3 +70,13 @@ The reader works best with English weekday headings and explicit time ranges. Ch
 ## Testing
 
 The suite covers both timetable orientations, stacked time headings, merged sessions, batch alternatives, tutorials, aliases, partial PDF recovery, API validation and attendance budgets. Vision tests simulate provider responses and need no credentials. For a real benchmark, compare against a manually checked schedule and count a match only when day, start, end, subject, type and batch all agree. Count omitted sessions, extra guesses and unresolved slots separately.
+
+## Contributing
+
+To report a timetable parsing problem, include the expected day, time, subject and group alongside the actual result. Use a synthetic or anonymized sample. For planner changes, include a small schedule with the expected attendance totals and run `npm test` before opening a pull request.
+
+Two open scheduling questions are [shared, date-specific timetable changes](https://github.com/AnujDubeyy/attendance-maxxing/issues/1) and [half days](https://github.com/AnujDubeyy/attendance-maxxing/issues/2).
+
+## License
+
+Original project code is available under the [MIT License](LICENSE). Bundled third-party software and fonts retain their respective licenses. The code license does not grant rights to the product logos or the Frank Ocean, Kanye West and Tyler, the Creator photographs. Supply artwork you have permission to distribute when publishing your own version.

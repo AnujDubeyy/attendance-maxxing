@@ -179,30 +179,15 @@ body:has(.split-title) {
   width: 94%;
   margin: 2vw auto 0;
   --signature-shift: 0px;
-  --globe-shift: 0px;
+  aspect-ratio: 2048 / 341;
   --signature-scale: 1;
 }
-.footer-wordmark {
+.footer-signature img {
   display: block;
   width: 100%;
   height: auto;
-  overflow: visible;
-  fill: currentColor;
-  font:
-    266px Anton,
-    Impact,
-    sans-serif;
-  transform: translate3d(0, var(--signature-shift), 0)
-    scale(var(--signature-scale));
-  transform-origin: center bottom;
-}
-.footer-wireframe {
-  display: block;
-  width: 85%;
-  height: auto;
-  margin: -2.2% auto 0;
-  color: var(--lime);
-  transform: translate3d(0, var(--globe-shift), 0);
+  transform: translateY(var(--signature-shift)) scale(var(--signature-scale));
+  transform-origin: center top;
 }
 
 /* Illustrated guide */
@@ -501,9 +486,6 @@ body:has(.guide-view[open]) {
   .footer-signature {
     width: 97%;
     margin-top: 1rem;
-  }
-  .footer-wireframe {
-    width: 94%;
   }
   .guide-map {
     justify-content: flex-start;
