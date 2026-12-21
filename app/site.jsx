@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 
+import FooterSignature from "./footer-signature";
+
 export const email = "nangabhaalu@gmail.com";
 
 export function Logo() {
@@ -90,16 +92,16 @@ export function SiteFooter({ onStart }) {
     <footer className="site-footer">
       <div className="wrap">
         <div className="foot-info">
-          <div className="foot-message">
-            <p>
-              75% is the joke.
-              <br />
-              You set the rules.
-            </p>
-            <a href={`mailto:${email}`}>
-              {email} <ArrowUpRight size={16} />
-            </a>
-          </div>
+          <h2>
+            LET’S
+            <br />
+            TALK<span>.</span>
+          </h2>
+          <a className="footer-contact" href={`mailto:${email}`}>
+            <span>Feedback &amp; support</span>
+            <strong>{email}</strong>
+            <ArrowUpRight size={20} aria-hidden="true" />
+          </a>
           <nav aria-label="Footer">
             <Link href="/">Home</Link>
             <Link href="/how-it-works">How it works</Link>
@@ -130,14 +132,7 @@ export function SiteFooter({ onStart }) {
           </a>
         </div>
       </div>
-      <Image
-        className="foot-art"
-        src="/brand/attendance.webp"
-        alt=""
-        width={630}
-        height={198}
-        unoptimized
-      />
+      <FooterSignature />
     </footer>
   );
 }

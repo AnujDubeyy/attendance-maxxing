@@ -85,29 +85,37 @@ body:has(.split-title) {
   width: 58%;
   transform: rotate(3deg);
 }
+@font-face {
+  font-family: Anton;
+  src: url("/assets/anton-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
 .site-footer {
   background: #000;
-  color: white;
+  color: var(--lime);
   overflow: clip;
-  padding-bottom: 1vw;
+  padding: clamp(2.5rem, 4vw, 5rem) 0 0;
+  --contact-drift: 0px;
 }
-.foot-info,
-.foot-meta {
-  border-top: 1px solid #383838;
-  display: flex;
-  justify-content: space-between;
-  gap: 2rem;
+.site-footer .wrap {
+  width: 93%;
+  position: relative;
+  z-index: 1;
+  transform: translate3d(0, var(--contact-drift), 0);
 }
 .foot-info {
-  padding: clamp(2.5rem, 5vw, 5rem) 0;
+  display: grid;
+  grid-template-columns: 0.85fr 1.9fr 1fr 1fr;
+  align-items: start;
+  gap: clamp(1rem, 3.5vw, 3.5rem);
 }
-.foot-message {
-  flex: 0 1 48%;
+.foot-info h2 {
+  font:
+    clamp(3.4rem, 6vw, 6rem)/0.9 Anton,
+    sans-serif;
 }
-.foot-message p {
-  font: clamp(1.55rem, 3vw, 3rem)/1.12 Block;
-  letter-spacing: -0.035em;
-  margin-bottom: 1.25rem;
+.foot-info h2 span {
+  color: var(--lime);
 }
 .site-footer a {
   text-decoration: none;
@@ -115,33 +123,86 @@ body:has(.split-title) {
 .site-footer nav {
   align-items: flex-start;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.65rem;
+  font-size: clamp(0.9rem, 1.4vw, 1.45rem);
+}
+.site-footer :is(nav a, nav button, .foot-meta a):hover {
+  text-decoration: underline;
+}
+.footer-contact {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  justify-self: start;
+  padding: 0.9rem 2.65rem 1rem 1rem;
+  background: var(--lime);
+  color: #000;
+  font-size: clamp(0.83rem, 1.28vw, 1.35rem);
+  transform: rotate(-5deg);
+}
+.footer-contact span {
+  font-weight: 400;
+}
+.footer-contact strong {
+  overflow-wrap: anywhere;
+}
+.footer-contact svg {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.8rem;
 }
 .foot-meta {
-  padding: 1.4rem 0 3rem;
+  border-top: 2px solid var(--lime);
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  font-size: clamp(0.85rem, 1.15vw, 1.2rem);
 }
 .foot-meta small {
-  color: #ccc;
+  color: inherit;
+  font-size: inherit;
 }
 .foot-meta a,
-.foot-message a,
 .email-line a {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
 }
-.foot-message a,
-.email-line a,
-.site-footer :is(button, a):hover {
+.email-line a {
   color: var(--lime);
 }
-.foot-art {
+.footer-signature {
+  overflow: hidden;
+  width: 94%;
+  margin: 2vw auto 0;
+  --signature-shift: 0px;
+  --globe-shift: 0px;
+  --signature-scale: 1;
+}
+.footer-wordmark {
   display: block;
-  width: min(98%, 1700px);
+  width: 100%;
   height: auto;
-  margin: auto;
-  transform-origin: 50% 100%;
+  overflow: visible;
+  fill: currentColor;
+  font:
+    266px Anton,
+    Impact,
+    sans-serif;
+  transform: translate3d(0, var(--signature-shift), 0)
+    scale(var(--signature-scale));
+  transform-origin: center bottom;
+}
+.footer-wireframe {
+  display: block;
+  width: 85%;
+  height: auto;
+  margin: -2.2% auto 0;
+  color: var(--lime);
+  transform: translate3d(0, var(--globe-shift), 0);
 }
 
 /* Illustrated guide */
@@ -388,13 +449,8 @@ body:has(.guide-view[open]) {
     margin: 3rem auto 2rem;
   }
   .foot-info {
-    flex-wrap: wrap;
-  }
-  .foot-message {
-    flex-basis: 100%;
-  }
-  .foot-info nav {
-    flex: 1 0 auto;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem 1rem;
   }
 }
 @media (max-width: 600px) {
@@ -425,21 +481,35 @@ body:has(.guide-view[open]) {
     padding-bottom: 2rem;
   }
   .foot-info {
-    gap: 2rem 1rem;
+    grid-template-columns: auto 1fr;
+  }
+  .footer-contact {
+    align-self: center;
+    justify-self: end;
+    padding: 0.65rem 0.55rem 1.45rem;
+    font-size: clamp(0.65rem, 3.2vw, 0.8rem);
+  }
+  .footer-contact svg {
+    width: 14px;
+    right: 0.55rem;
+    bottom: 0.45rem;
+  }
+  .foot-info h2 {
+    font-size: clamp(2.75rem, 12vw, 4rem);
   }
   .foot-meta {
-    font-size: 0.79rem;
-    gap: 0.45rem;
-    padding-bottom: 1.5rem;
+    margin-top: 2rem;
+    font-size: 0.72rem;
   }
   .foot-meta a {
     white-space: nowrap;
   }
-  .foot-message p {
-    font-size: 7.2vw;
+  .footer-signature {
+    width: 97%;
+    margin-top: 1rem;
   }
-  .foot-art {
-    width: 100%;
+  .footer-wireframe {
+    width: 94%;
   }
   .guide-map {
     justify-content: flex-start;
@@ -476,6 +546,12 @@ body:has(.guide-view[open]) {
 
 /* The headline and footer follow scroll position without intercepting gestures. */
 @media (prefers-reduced-motion: no-preference) {
+  .footer-contact {
+    transition: transform 0.2s ease;
+  }
+  .footer-contact:hover {
+    transform: rotate(-2deg) scale(1.03);
+  }
   .roll > span,
   .site-logo,
   .guide-shot img,
@@ -588,29 +664,6 @@ body:has(.guide-view[open]) {
         opacity: 0.3;
         translate: 0 44px;
         scale: 0.97;
-      }
-    }
-    .site-footer {
-      view-timeline-name: --foot;
-    }
-    .site-footer .wrap {
-      animation: foot-rise linear both;
-      animation-timeline: --foot;
-      animation-range: entry 0% entry 88%;
-    }
-    .foot-art {
-      animation: wordmark-rise linear both;
-      animation-timeline: --foot;
-      animation-range: entry 0% entry 100%;
-    }
-    @keyframes foot-rise {
-      from {
-        translate: 0 65px;
-      }
-    }
-    @keyframes wordmark-rise {
-      from {
-        transform: translateY(15%) scale(0.72, 0);
       }
     }
   }
