@@ -6,9 +6,10 @@ import { Maximize2, X } from "lucide-react";
 export default function Screenshot({ id, label, alt, size }) {
   const dialog = useRef(null);
   const [opened, setOpened] = useState(false);
+  const src = id === "dates" ? "/guide/dates.svg" : `/guide/${id}.webp`;
   const shot = (
     <Image
-      src={`/guide/${id}.webp`}
+      src={src}
       alt={alt}
       width={size[0]}
       height={size[1]}
@@ -47,7 +48,7 @@ export default function Screenshot({ id, label, alt, size }) {
           </button>
         </div>
         <div className="guide-detail" tabIndex={0}>
-          {opened && <Image src={`/guide/${id}.webp`} alt={alt} width={size[0]} height={size[1]} unoptimized />}
+          {opened && <Image src={src} alt={alt} width={size[0]} height={size[1]} unoptimized />}
         </div>
       </dialog>
     </>
