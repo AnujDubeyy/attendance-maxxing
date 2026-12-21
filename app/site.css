@@ -108,7 +108,12 @@ body:has(.split-title) {
 .footer-links { padding-block: clamp(16px,2vw,32px); }
 .footer-links nav { display: flex; flex-wrap: wrap; gap: 8px clamp(12px,2vw,32px); }
 .footer-links :is(a,button), .foot-meta a { font-family: inherit; font-size: clamp(.82rem,1.05vw,1.05rem); font-weight: 600; color: inherit; }
-.footer-links :is(a,button):hover, .foot-meta a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.footer-links :is(a,button):is(:hover,:focus-visible),
+.foot-meta a:is(:hover,:focus-visible) {
+  color: #000;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 .foot-meta { align-items: center; border-top: 1px solid black; padding-top: 14px; }
 .foot-meta a { display: inline-flex; align-items: center; gap: 6px; }
 .footer-lockup { position: relative; margin: 0 auto; width: 96%; padding: 2vw 0 3vw; }

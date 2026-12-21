@@ -37,6 +37,10 @@
     Arial,
     sans-serif;
   scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+:root::-webkit-scrollbar {
+  display: none;
 }
 * {
   box-sizing: border-box;
