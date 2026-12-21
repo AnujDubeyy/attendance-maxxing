@@ -9,7 +9,6 @@ export const email = "nangabhaalu@gmail.com";
 export function Logo() {
   return (
     <picture className="site-logo">
-      <source media="(max-width: 600px)" srcSet="/brand/at.webp" />
       <Image
         src="/brand/attendance.png"
         alt="Attendance Maxxing"
