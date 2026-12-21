@@ -42,9 +42,9 @@ const steps = [
     size: [1416, 777],
     label: "Dates",
     title: "Account for fest week.",
-    alt: "Team Arena sports fest marked as a confirmed attendance credit",
+    alt: "Illustration of the academic calendar upload and a project review marked Must attend",
     body: "Upload your academic calendar or add dates by hand. Confirm actual college closures and mark reviews or exams as Must attend. A closed day uses no attendance. A required day stays out of leave suggestions.",
-    note: "For club events like Team Arena, select Yes, confirmed only if your college grants attendance. No / pending treats missed lectures as absences.",
+    note: "For club events, select Yes, confirmed only if your college grants attendance. No / pending treats missed lectures as absences.",
   },
   {
     id: "breaks",
