@@ -684,3 +684,37 @@ body:has(.guide-view[open]) {
     width: 44px;
   }
 }
+
+.hero .pre, .hero .joke {
+  font-family: Block, sans-serif;
+  text-transform: uppercase;
+  transform: none;
+}
+.attendance-portrait { display: block; width: 100%; height: auto; }
+.poster-track { background: black; color: var(--lime); }
+.poster-window { overflow: clip; }
+.poster-sheet { margin: auto; width: 100%; }
+.poster-sheet h2 { font: 400 clamp(3rem, 8vw, 8rem)/1 Anton, sans-serif; }
+.poster-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.poster-panel { position: relative; isolation: isolate; aspect-ratio: 887/732; background: var(--ink-color); }
+.poster-panel.internship { --plate: url('/brand/internship-plate.webp'); --ink-color: #ff1122; color: black; }
+.poster-panel.lab { --plate: url('/brand/lab-plate.webp'); --ink-color: #00cafa; color: var(--ink-color); }
+.poster-panel::before { content: ''; position: absolute; inset: 0; background: var(--plate) center/100% 100%; mix-blend-mode: multiply; }
+.poster-panel svg { position: absolute; right: 2%; top: 2%; width: 13%; height: auto; stroke-width: 3; background: var(--ink-color); color: black; }
+.poster-panel.lab svg { background: black; color: var(--ink-color); }
+@media (hover:hover) {
+  .poster-panel:hover::before { filter: invert(1); }
+  .poster-panel:hover svg { background: black; color: var(--ink-color); }
+  .poster-panel.lab:hover svg { background: var(--ink-color); color: black; }
+}
+@media (max-width:600px) {
+  .poster-pair { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .poster-track { height: 220svh; }
+  .poster-window { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; }
+  .poster-sheet { max-width: min(100%, 193svh); transform: translateX(var(--travel,0%)); }
+}
+@media (max-width:600px) and (prefers-reduced-motion:no-preference) {
+  .poster-sheet { max-width: min(100%, 55svh); }
+}

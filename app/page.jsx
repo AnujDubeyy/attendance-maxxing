@@ -335,7 +335,7 @@ function Curve() {
       </div>
       <span className="joke" aria-live="polite">
         {n === 75
-          ? "(that’s what she said)"
+          ? "THAT’S WHAT SHE SAID"
           : n +
             "% · " +
             (n < 60

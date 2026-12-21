@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 
+import PosterGallery from "./poster-gallery";
 import FooterSignature from "./footer-signature";
 
 export const email = "nangabhaalu@gmail.com";
@@ -57,33 +58,10 @@ export function SiteHeader({ guide = false }) {
 
 export function ComingSoon() {
   return (
-    <section className="coming" aria-labelledby="coming-title">
-      <div className="wrap">
-        <h2 id="coming-title">
-          Coming <span>soon</span>
-        </h2>
-        <div className="products">
-          <div>
-            <Image
-              src="/brand/internship.png"
-              alt="Internship Maxxing"
-              width={2048}
-              height={684}
-              unoptimized
-            />
-          </div>
-          <div>
-            <Image
-              src="/brand/lab.png"
-              alt="Lab Maxxing"
-              width={1938}
-              height={811}
-              unoptimized
-            />
-          </div>
-        </div>
-      </div>
-    </section>
+    <>
+      <Image className="attendance-portrait" src="/brand/attendance-portrait.webp" alt="Attendance Maxxing with Frank Ocean in neon lime and black" width={1536} height={1024} unoptimized />
+      <PosterGallery />
+    </>
   );
 }
 
