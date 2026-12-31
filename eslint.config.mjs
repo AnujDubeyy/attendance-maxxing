@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     ".wrangler/**",
     "outputs/**",
     "work/**",
+    // Vendored browser readers (PDF.js, Tesseract, excel) — not app source.
+    "public/assets/**",
   ]),
   {
     files: ["components/ui/**/*.{ts,tsx}", "hooks/use-mobile.ts"],

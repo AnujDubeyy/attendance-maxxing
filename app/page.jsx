@@ -471,10 +471,10 @@ function Hero({ go, saved, resume }) {
 }
 function Field({ label, children }) {
   return (
-    <div className="field">
+    <label className="field">
       <span>{label}</span>
       {children}
-    </div>
+    </label>
   );
 }
 function Options({ label, value, values, set }) {
@@ -906,10 +906,12 @@ function Subjects({ s, update, edit, children }) {
                   />
                   <button
                     className="icon"
+                    type="button"
+                    aria-label={"Edit " + r.name}
                     title={"Edit " + r.name + " or rename matching sessions"}
                     onClick={() => edit(r)}
                   >
-                    <Pencil size={17} />
+                    <Pencil size={17} aria-hidden="true" />
                   </button>
                 </div>
               );
@@ -1448,9 +1450,8 @@ function Calendar({ s, result, update, go, busy }) {
             </details>
           )}
           <p>
-            Use third-party sources now such as friends tell them to add a proxy
-            on this dates and u can also use this site for reference{" "}
-            https://medicalcertificategenerator.app/
+            Lower a pinned leave day, raise a subject target, or credit an event
+            under Dates if your college grants attendance for it.
           </p>
           <div className="actions">
             {pinned > 0 && (
@@ -1469,17 +1470,20 @@ function Calendar({ s, result, update, go, busy }) {
       ) : (
         <div className="score" aria-live="polite">
           <div>
-            <strong>{off.length}</strong>Leave days
+            <strong>{off.length}</strong>
+            <span className="score-label">Leave days</span>
             <small>
               {pinned} pinned · {off.length - pinned} suggested
             </small>
           </div>
           <div>
-            <strong>{longest}</strong>Days in longest break
+            <strong>{longest}</strong>
+            <span className="score-label">Longest break</span>
             <small>Includes holidays and free days</small>
           </div>
           <div>
-            <strong>{travel(off.length)}</strong>Travel time saved
+            <strong>{travel(off.length)}</strong>
+            <span className="score-label">Travel saved</span>
             <small>
               {off.length} {off.length === 1 ? "day" : "days"} × {s.commute * 2}{" "}
               min round trip
@@ -1778,6 +1782,11 @@ export default function Page() {
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+  useEffect(() => {
+    if (!error) return;
+    const node = document.querySelector(".work .error[role='alert']");
+    node?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [error]);
   function go(n) {
     if (n === 0) {
       token.current++;
@@ -1869,7 +1878,7 @@ export default function Page() {
   }
   function failedScan() {
     window.alert(
-      'The image ur uploading is either too blurry or unrecognizable..meri api key udaan se accha hai gpt mein upload this image and tell it to "genrate a structured graphical image of this timetable" and upload that image',
+      "Couldn’t read that timetable clearly. Try a sharper photo or PDF, or ask an image tool to redraw a clean weekly grid and upload that instead.",
     );
   }
   async function load(file, page = 1) {
@@ -2059,15 +2068,21 @@ export default function Page() {
       </header>
       <div className="desk">
         <main key={step} className="work" data-step={step}>
-          <div className="track">
+          <div className="track" role="navigation" aria-label="Planner steps">
             {steps.map((t, i) => (
               <button
                 key={t}
+                type="button"
                 disabled={i + 1 >= step || !!busy}
                 className={i + 1 <= step ? "lit" : ""}
+                aria-label={`Step ${i + 1}: ${t}`}
+                aria-current={i + 1 === step ? "step" : undefined}
                 onClick={() => go(i + 1)}
               >
-                <span>{t}</span>
+                <span className="track-full">{t}</span>
+                <span className="track-short" aria-hidden="true">
+                  {i + 1}
+                </span>
               </button>
             ))}
           </div>
@@ -2126,6 +2141,33 @@ export default function Page() {
                 Planning sends your reviewed schedule and rules to the
                 calculation service.
               </p>
+              <div className="examples">
+                <span>Try a sample</span>
+                <button
+                  type="button"
+                  className="plain"
+                  disabled={!!busy || !reader}
+                  onClick={async () => {
+                    try {
+                      const res = await fetch("/sample.csv");
+                      if (!res.ok) throw Error();
+                      const blob = await res.blob();
+                      load(
+                        new File([blob], "sample.csv", {
+                          type: "text/csv",
+                        }),
+                      );
+                    } catch {
+                      warn("Couldn’t load the sample timetable.");
+                    }
+                  }}
+                >
+                  sample.csv
+                </button>
+                <a className="plain" href="/example.pdf" download>
+                  example.pdf
+                </a>
+              </div>
               <div className="actions">
                 <button
                   className="secondary"

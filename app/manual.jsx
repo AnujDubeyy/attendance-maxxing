@@ -317,6 +317,7 @@ export default function Manual({ s, sessions, update, edit, create, onBreak }) {
               ? "Drag a subject above to copy it, or select it and tap a time."
               : "Each class repeats weekly.")}
       </div>
+      <p className="scroll-hint">Swipe sideways to see the full week</p>
       <div className="week-scroll">
         <div
           className="week-inner"
