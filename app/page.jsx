@@ -23,7 +23,10 @@ import {
   validateWeek,
   groups,
   plan,
+  sessionKey,
+  weekday,
 } from "../lib/plan.mjs";
+import { validTime } from "../lib/extraction/grid.mjs";
 import { hidden, reviewGrid } from "../lib/choices.mjs";
 import {
   localKey as key,
@@ -139,6 +142,7 @@ const kinds = {
   credit: "Event · attendance credited",
   absent: "Event · lectures missed",
 };
+const timeValue = (t) => (t || "").slice(0, 5);
 const subjectKey = (r) =>
   JSON.stringify([
     r.name,
@@ -1112,6 +1116,8 @@ function Dates({ s, update }) {
     to: s.start,
     name: "",
     kind: "holiday",
+    until: "",
+    keep: {},
   });
   const [club, setClub] = useState({
     name: "",
@@ -1132,6 +1138,43 @@ function Dates({ s, update }) {
       kind: "holiday",
     })),
   ].filter((e) => e.from >= s.start && e.from <= s.end);
+  const week = active(s);
+  const straddlers = (() => {
+    const until = timeValue(event.until);
+    if (event.kind !== "holiday" || !until || !validTime(until)) return [];
+    const seen = new Map();
+    for (let d = event.from; d <= event.to; d = add(d, 1)) {
+      for (const r of week.filter(
+        (row) =>
+          +row.day === weekday(d) && row.start < until && row.end > until,
+      )) {
+        const key = sessionKey(r);
+        if (!seen.has(key)) seen.set(key, r);
+      }
+    }
+    return [...seen.values()];
+  })();
+  const setClosure = (next) => {
+    const until = timeValue(next.until);
+    const keep = { ...(next.keep || {}) };
+    if (next.kind !== "holiday" || !until || !validTime(until)) {
+      setEvent({ ...next, until: "", keep: {} });
+      return;
+    }
+    const allowed = new Set();
+    for (let d = next.from; d <= next.to; d = add(d, 1)) {
+      for (const r of week.filter(
+        (row) =>
+          +row.day === weekday(d) && row.start < until && row.end > until,
+      )) {
+        const key = sessionKey(r);
+        allowed.add(key);
+        if (!Object.hasOwn(keep, key)) keep[key] = 0;
+      }
+    }
+    for (const key of Object.keys(keep)) if (!allowed.has(key)) delete keep[key];
+    setEvent({ ...next, until, keep });
+  };
   const dateInputs = (e, set) => (
     <div className="pair">
       {["from", "to"].map((k) => (
@@ -1152,7 +1195,11 @@ function Dates({ s, update }) {
       ))}
     </div>
   );
-  const valid = (e) => e.from >= s.start && e.from <= e.to && e.to <= s.end;
+  const valid = (e) =>
+    e.from >= s.start &&
+    e.from <= e.to &&
+    e.to <= s.end &&
+    (e.kind !== "holiday" || !e.until || validTime(timeValue(e.until)));
   async function calendar(f) {
     if (!f) return;
     setProgress("Reading calendar…");
@@ -1255,24 +1302,101 @@ function Dates({ s, update }) {
             <input
               placeholder="Vacation, project review…"
               value={event.name}
-              onChange={(e) => setEvent({ ...event, name: e.target.value })}
+              onChange={(e) => setClosure({ ...event, name: e.target.value })}
             />
           </Field>
           <Field label="Treatment">
             <Select
               options={{ holiday: "College closed", must: "Must attend" }}
               value={event.kind}
-              onChange={(kind) => setEvent({ ...event, kind })}
+              onChange={(kind) => setClosure({ ...event, kind })}
             />
           </Field>
         </div>
-        {dateInputs(event, setEvent)}
+        {dateInputs(event, setClosure)}
+        {event.kind === "holiday" && (
+          <>
+            <Field label="Teaching ends at (optional)">
+              <input
+                type="time"
+                value={event.until || ""}
+                onChange={(e) =>
+                  setClosure({ ...event, until: e.target.value })
+                }
+              />
+            </Field>
+            <p className="hint">
+              Leave blank for a full closed day. With a time, morning sessions
+              stay in the totals; sessions after the cutoff are cancelled for
+              that date only. The following week is unchanged.
+            </p>
+            {!!straddlers.length && (
+              <div className="stack">
+                <p className="hint">
+                  These sessions cross the cutoff. Confirm how many attendance
+                  units still count (default 0 — treat as cancelled).
+                </p>
+                {straddlers.map((r) => {
+                  const key = sessionKey(r);
+                  return (
+                    <Field
+                      key={key}
+                      label={
+                        r.name +
+                        " · " +
+                        r.start +
+                        "–" +
+                        r.end +
+                        " · up to " +
+                        r.units
+                      }
+                    >
+                      <input
+                        type="number"
+                        min={0}
+                        max={+r.units}
+                        value={event.keep?.[key] ?? 0}
+                        onChange={(e) => {
+                          const n = Math.min(
+                            +r.units,
+                            Math.max(0, Math.floor(+e.target.value || 0)),
+                          );
+                          setClosure({
+                            ...event,
+                            keep: { ...event.keep, [key]: n },
+                          });
+                        }}
+                      />
+                    </Field>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
         <button
           className="secondary"
           disabled={!valid(event)}
           onClick={() => {
-            append({ ...event, name: event.name.trim() || kinds[event.kind] });
-            setEvent({ ...event, name: "" });
+            const until = timeValue(event.until);
+            const payload = {
+              from: event.from,
+              to: event.to,
+              kind: event.kind,
+              name: event.name.trim() || kinds[event.kind],
+            };
+            if (event.kind === "holiday" && until) {
+              payload.until = until;
+              if (Object.keys(event.keep || {}).length)
+                payload.keep = { ...event.keep };
+            }
+            append(payload);
+            setClosure({
+              ...event,
+              name: "",
+              until: "",
+              keep: {},
+            });
           }}
         >
           <Plus size={16} />
@@ -1360,6 +1484,7 @@ function Dates({ s, update }) {
                 {e.name}
                 <small>
                   {display(e.from)} – {display(e.to)} · {kinds[e.kind]}
+                  {e.until ? " · ends " + e.until : ""}
                   {!valid(e) ? " · Check date range" : ""}
                 </small>
               </div>
