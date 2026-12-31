@@ -54,17 +54,23 @@ export default function Review({
     >
       <div className="pick-title">
         <strong>Your timetable</strong>
-        <span>
+        <span className={split.length ? "pick-count pending" : "pick-count"}>
           {split.length
             ? split.length + " to choose"
             : rows.length + " sessions"}
         </span>
       </div>
+      {split.length > 0 && (
+        <p className="choice-banner" role="status">
+          Resolve each split slot below before plotting your week. Tap the class
+          you attend, or Skip if neither option is yours.
+        </p>
+      )}
       <p className="hint">
         {split.length
-          ? "Tap the class you attend. Matching alternatives disappear across your week. Skip a slot if neither is yours."
-          : "Tap a class to edit it. Use × to hide matching classes for the week."}{" "}
-        Check orange cells.
+          ? "Matching alternatives disappear across your week once you choose."
+          : "Tap a class to edit it. Use × to hide matching classes for the week."}
+        {missing.length > 0 ? " Check orange cells." : ""}
       </p>
       {rows.some((r) => r.region) && (
         <p className="hint">
@@ -111,6 +117,7 @@ export default function Review({
           {missing.length === 1 ? "slot" : "slots"}
         </button>
       )}
+      <p className="scroll-hint">Swipe sideways to see every weekday</p>
       <div className="table-scroll">
         <table aria-label="Your timetable">
           <thead>

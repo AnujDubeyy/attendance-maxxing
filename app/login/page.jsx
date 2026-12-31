@@ -166,11 +166,24 @@ export default function Login() {
             ? draft
               ? "Save your plan"
               : "Your plan"
-            : signup
-              ? "Create account"
-              : "Log in"}
+            : !ready && !busy
+              ? "Cloud saving"
+              : signup
+                ? "Create account"
+                : "Log in"}
         </h2>
-        {user ? (
+        {!ready && !busy && !user ? (
+          <>
+            <p>
+              Cloud saving isn’t connected on this deployment yet. Build a plan
+              on this device — it stays in your browser until cloud login is
+              configured.
+            </p>
+            <button className="primary" onClick={back}>
+              Back to planner
+            </button>
+          </>
+        ) : user ? (
           <>
             <p>
               Signed in as <b>{user.email}</b>
@@ -289,7 +302,9 @@ export default function Login() {
             </>
           )
         )}
-        <div role="status">{busy ? "Please wait…" : notice}</div>
+        <div role="status">
+          {busy ? "Please wait…" : ready || user ? notice : ""}
+        </div>
       </section>
     </main>
   );

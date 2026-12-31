@@ -23,7 +23,7 @@ function ProductArrow({ title }) {
     <button type="button" className="product-arrow" onClick={announce}
       aria-label={title + " Maxxing availability"} data-visible={visible}>
       <ArrowUpRight aria-hidden="true" />
-      <span role="status">{visible ? "comming soon" : ""}</span>
+      <span role="status">{visible ? "coming soon" : ""}</span>
     </button>
   );
 }

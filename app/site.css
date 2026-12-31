@@ -151,6 +151,7 @@ body:has(.split-title) {
   max-width: 45em;
 }
 .guide-map {
+  display: flex;
   border-block: 1px solid #393939;
   padding: 1rem 0;
   gap: 0.75rem 1.4rem;
@@ -721,6 +722,12 @@ body:has(.guide-view[open]) {
   .account-card { padding: 1.1rem; }
   .share-toolbar { gap: .6rem; }
   .top nav { gap: .35rem .65rem; font-size: .78rem; }
+  .guide-map { gap: .55rem .9rem; }
+  .guide-map a { font-size: .8rem; }
+  .share-cta { flex-direction: column; align-items: stretch; }
+  .share-cta .primary { width: 100%; }
+  .examples { gap: .65rem; }
+  .week-tools { gap: .45rem; }
 }
 @media (hover: none) and (pointer: coarse) {
   .curve { touch-action: pan-y; }
